@@ -1,5 +1,7 @@
 # Plan de suscripción Pro
 
+> **En pausa desde diciembre de 2026.** Leo decidió priorizar una prueba gratuita y gestión manual con Mercado Pago; consultar `Planes/PlanesFuturos/AcuerdosSuscripcion.md`. Se conserva el trabajo de Google Play para una posible reanudación; este plan no debe ejecutarse sin revisarlo y acordarlo nuevamente.
+
 ## Descripción del plan
 
 Incorporar una suscripción mensual mediante Google Play Billing, con acceso compartido entre Android y web, respetando los acuerdos de `Planes/PlanesFuturos/AcuerdosSuscripcion.md`. Este documento es un plan, no autoriza por sí solo su ejecución, pruebas, compilación ni publicación.

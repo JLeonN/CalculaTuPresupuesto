@@ -2,6 +2,21 @@
 
 Documento de conversación para reunir las decisiones comerciales. No es un plan de implementación.
 
+## Enfoque actual: diciembre de 2026
+
+Este enfoque reemplaza las decisiones anteriores que se opongan a él mientras esté vigente. Los acuerdos y el trabajo anteriores quedan en pausa para una posible reanudación; no deben ejecutarse sin revisarlos.
+
+- La iniciativa de suscripción mediante Google Play queda en pausa, sin descartar el trabajo preparado. La integración no se considera activada por este acuerdo.
+- El uso como visitante permanece como está. El registro público continúa: cada persona crea su propia cuenta mediante los mecanismos existentes.
+- Las cuentas nuevas tendrán una prueba Pro gratuita de siete días. Al terminar, conservarán sus datos, perderán las funciones Pro y verán un mensaje de contacto con soporte. Falta definir si la prueba comienza al registrarse o al iniciar sesión después de verificar el correo.
+- Leo y Pablo tendrán acceso Pro gratuito y permanente. Debe verificarse su identidad y aplicar las excepciones de forma segura antes de considerarlas implementadas.
+- Leo gestionará personalmente el contacto y el enlace de suscripción de Mercado Pago; CH habilitará manualmente Pro cuando Leo lo indique. Ante pagos fallidos, cancelaciones o bajas, Leo decidirá y solicitará las acciones manuales. No se acuerda una regla automática de vencimiento para el acceso pagado.
+- CH ayudará a mantener un registro privado de clientes, pagos, accesos y decisiones con la información que Leo proporcione. No hay seguimiento automático de pagos ni cancelaciones. No guardar contraseñas, datos sensibles de pago ni datos reales de clientes en archivos versionados; falta definir la ubicación y el formato del registro.
+- Al terminar la prueba se propone ofrecer contacto de soporte por WhatsApp. Gestionar las ofertas y enlaces de pago por canales externos. El texto y el recorrido concreto, incluido el botón de WhatsApp, requieren revisión de las políticas vigentes de Google Play antes de implementarlos o publicarlos; no se da por garantizada su aprobación.
+- Quedan por definir las condiciones comerciales, los permisos de cada tipo de cuenta y el procedimiento seguro de alta y gestión manual. Los acuerdos anteriores sobre pruebas, precios, plazos y automatizaciones no se deben asumir vigentes sin revisión.
+- Leo tiene una idea para abordar el abuso mediante registros repetidos; se conversará más adelante. Revisar y adaptar el funcionamiento sin conexión ya preparado para el nuevo enfoque.
+- Este registro no autoriza cambios de código, pruebas, compilaciones ni despliegues.
+
 ## Planes y prueba
 
 - **Plan Gratis:** permite usar las funciones básicas, conservar los datos, sincronizarlos y gestionar copias de seguridad. Los presupuestos se visualizan con la marca «VERSIÓN DE PRUEBA»; descargar, enviar e imprimir presupuestos están bloqueados.
