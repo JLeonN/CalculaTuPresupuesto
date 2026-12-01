@@ -19,9 +19,13 @@ Preparar el registro público con siete días de prueba desde el registro y func
 | Pagó anteriormente y Pro desactivado | No | Sí |
 | Prueba terminada y nunca pagó | No | No |
 
-Los siete días corren desde el registro, sin esperar a verificar el correo. La verificación habilita Pro únicamente por el tiempo restante de la prueba; no reinicia ni extiende el plazo. Si se verifica después del vencimiento, no hay prueba Pro restante. El indicador de primer pago debe conservarse al desactivar Pro. Las cuentas exentas acordadas mantienen acceso completo permanente, identificadas de forma segura por UID. La prueba no desbloquea las copias. La baja no borra información. El acceso visitante se mantiene como está.
+Como objetivo, los siete días corren desde el registro, sin esperar a verificar el correo. Leo acepta que una demora o un fallo al registrar la fecha pueda dar más de siete días. La verificación habilita Pro por el tiempo restante del plazo registrado, sin reiniciarlo; si se verifica después del vencimiento, no hay prueba Pro restante. El indicador de primer pago debe conservarse al desactivar Pro. Las cuentas exentas acordadas mantienen acceso completo permanente, identificadas de forma segura por UID. La prueba no desbloquea las copias. La baja no borra información. El acceso visitante se mantiene como está.
 
 Leo revisa los pagos y comunica a Codex cada alta, reactivación o impago. Cuando Leo avisa de un impago se inicia manualmente una gracia de tres días con funciones Pro; vencida la gracia, Pro se desactiva hasta nueva indicación y las copias permanecen habilitadas para quien ya pagó. El inicio exacto, persistencia y efecto sin conexión de esa gracia deben quedar definidos y verificarse en la implementación.
+
+Leo decidió conservar Pro hasta cinco días sin conexión y después pedir que la persona se conecte para verificar el acceso. Implementar el límite desde la última verificación confiable, sin extender por ello el vencimiento conocido de la prueba ni los tres días de gracia ya recibidos; si aún no se recibió una baja remota, esta solo se conocerá al reconectar. Si no se puede verificar el reloj tras reiniciar, solicitar conexión como prevé el mecanismo Android existente. Conservar datos y el derecho a copias de clientes que ya pagaron.
+
+Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueadas hasta el primer pago para dificultar trasladar datos entre cuentas. No garantiza impedir cuentas repetidas ni extracción por otros medios; no agregar controles de identidad o dispositivos sin acordarlos. El mensaje de soporte debe prepararse para un enlace web o un teléfono, cuyo destino se definirá más adelante. Leo decidirá la ubicación del registro al llegar el primer cliente; posible carpeta `C:/Z-Programacion/SolucionesAMedida`, fuera de Git y sin secretos.
 
 ## Contexto técnico verificado
 
@@ -45,23 +49,38 @@ Leo revisa los pagos y comunica a Codex cada alta, reactivación o impago. Cuand
 ### No incluye
 
 - Automatizar Mercado Pago, reactivar Play Billing, publicar, desplegar a producción ni cambiar facturación sin la autorización correspondiente.
-- Implementar una solución contra pruebas repetidas antes de acordar la idea de Leo.
+- Implementar mecanismos adicionales contra pruebas repetidas, más allá de la restricción de copias acordada.
 - Prometer protección absoluta contra extracción por clientes modificados o acceso a datos propios mediante Firebase.
 
 ## Decisiones pendientes antes de implementar
 
-- Determinar cómo obtener el instante de creación confiable y aplicar el inicio desde el registro en Spark, tanto para correo como para Google; comprobar cómo se identifica la verificación en cada proveedor.
-- Acordar la idea de Leo para prevenir abuso y evaluar su viabilidad antes de cerrar el diseño.
-- Precisar tratamiento de cuentas anteriores a la activación, sin alterar las excepciones existentes ni sus datos.
-- Acordar manejo de Pro manual sin conexión: vigencia, cuándo exigir reconexión y si existe margen; no aplicar automáticamente la regla histórica de Play.
-- Definir si el mensaje de soporte enlazará a la futura web o mostrará un número de teléfono; revisar el recorrido y la política de Google Play vigente antes de implementarlo o publicarlo. Definir ubicación y formato del registro privado de clientes, separado de la aplicación.
-- Diseñar una fuente de tiempo y permisos compatible con Spark; si no permite cumplir alguna garantía, explicar el límite a Leo sin activar facturación ni presentar Blaze como alternativa inmediata.
+- Validar con emulador la recuperación cuando Authentication crea la cuenta pero falla el registro de la prueba en Firestore; Leo acepta que una inicialización tardía pueda otorgar más de siete días desde el registro.
+- Antes de cualquier cambio, comprobar las cuentas anteriores en ambos proyectos como se indica en la fase 1; si aparece una cuenta no identificada entre las autorizadas, avisar a Leo y resolver su tratamiento antes de afectar su acceso o sus datos.
+- Definir si el mensaje de soporte enlazará a la futura web o mostrará un número de teléfono; revisar el recorrido y la política de Google Play vigente antes de implementarlo o publicarlo. Leo elegirá la ubicación y formato del registro privado cuando llegue el primer cliente.
+- Validar en emulador y en pruebas separadas de producción el diseño Spark propuesto abajo, antes de dar por resueltas sus garantías.
+
+## Investigación técnica: diseño propuesto en Spark
+
+- Authentication expone metadatos de creación de cuenta, pero el cliente no es una fuente administrativa confiable: un cliente modificado podría falsear lo que escribe. `auth_time` representa la última autenticación, no garantiza ser la fecha de creación. Las reglas pueden validar `request.time`, propiedad y campos; no se ha demostrado que puedan consultar directamente la fecha de creación de Authentication. Fuentes: [metadatos de usuario](https://firebase.google.com/docs/reference/admin/node/firebase-admin.auth.usermetadata), [datos de autenticación en reglas](https://firebase.google.com/docs/rules/rules-and-auth) y [reglas de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions).
+- La aplicación debe intentar inmediatamente después de crear la cuenta un documento inicial inmutable para la prueba con marca de tiempo de Firestore validada por reglas, tanto para correo como para Google. La escritura y el alta de Authentication son operaciones separadas: pueden fallar o demorarse, y no se puede garantizar que el documento represente exactamente la creación. Leo acepta que una creación tardía extienda la prueba; no presentar `auth_time` de un ingreso posterior como fecha real de registro.
+- Propuesta de recuperación: si falla la creación inicial, reintentar sin borrar ni recrear la cuenta; una marca del servidor posterior puede otorgar más de siete días desde el registro, algo aceptado por Leo. Hasta contar con referencia confirmada, mantener Pro pendiente y conservar datos. La aplicación debe intentar iniciar el documento antes de cerrar la sesión posterior al registro por correo, sin exigir correo verificado para esa escritura concreta. Validar en pruebas la recuperación y documentar que no impide retrasos deliberados; la prevención de abuso se decidirá aparte.
+- Guardar separado, bajo rutas protegidas por UID: el inicio inmutable de prueba y el estado comercial administrado (`pagoConfirmadoAlgunaVez`, estado manual, fin de gracia y exención). El cliente no puede escribir ni eliminar el estado comercial; limitar la creación inicial de prueba a propietario, campos y marca de tiempo validados. Un administrador autorizado puede registrar pagos y gracia desde fuera de la app, sin Cloud Functions. [Reglas de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions).
+- Como propuesta para obtener una referencia temporal en línea sin Functions, escribir por usuario una marca `serverTimestamp()` y leer la confirmación del servidor, con reglas que solo permitan esa marca y limiten su frecuencia/uso dentro de lo técnicamente verificable. No confundir valores pendientes de caché con confirmación del servidor. Validar ida y vuelta, errores, coste de cuotas y seguridad en emulador y pruebas; la referencia resuelve el reloj de la app honesta, no impide un cliente modificado.
+- Al aviso de Leo, el procedimiento administrativo establece inicio y fin de gracia de tres días en el estado protegido. La app compara el fin con la referencia de tiempo; no se necesita una tarea programada para cambiar el documento en el instante de vencimiento. Si el dispositivo está desconectado antes de recibir el cambio, no puede conocer la baja: se exige reconexión tras cinco días desde la última verificación confiable.
+- Google puede devolver el correo como verificado según proveedor; comprobar `emailVerified` y el token, no asumirlo solo por pulsar el botón Google. En el registro con correo, iniciar la referencia mientras existe sesión antes del cierre actual; si falla, no borrar ni recrear automáticamente la cuenta ni prolongar la prueba.
+- El cliente construye y comparte archivos localmente y los datos de la cuenta ya son legibles por su propietario. Las restricciones de UI y servicio protegen el flujo habitual, no garantizan impedir extracción o envío mediante modificaciones del cliente. No restringir la lectura general de Firestore tras la baja, pues eso impediría conservar y utilizar los datos y copias acordadas.
+- Estas son propuestas técnicas basadas en documentación y revisión de código; no se han implementado ni probado. Los detalles de reglas, recuperación de alta interrumpida, reloj y concurrencia son condiciones de aceptación obligatorias, no resultados ya confirmados.
+
+### Comprobación de la base existente: 1 de diciembre de 2026
+
+- Codex ejecutó `npm run test:reloj` (2 casos), `npm run test:suscripcion` (13 casos) y `npm run test:firebase` con el proyecto ficticio y emulador de Firestore (24 casos): todos pasaron. El emulador mostró un aviso de consulta de metadatos y denegaciones de permisos esperadas dentro de las pruebas; no hubo fallos.
+- Estas pruebas ejercitan el diseño anterior y las reglas actuales; no prueban la solución Spark propuesta, los cinco días desde última verificación, los permisos JSON ni la gracia manual. Esos casos siguen pendientes de implementación y validación específica.
 
 ## Mapa de cambios
 
 | Archivo o recurso | Acción | Símbolos principales | Propósito |
 | --- | --- | --- | --- |
-| `functions/src/pruebaSuscripcion.ts`, `functions/src/index.ts` | Adaptar | `iniciarPruebaUnica`, `iniciarPruebaSuscripcion` | Prueba única y estado confiable, preservando exenciones. |
+| `functions/src/pruebaSuscripcion.ts`, `functions/src/index.ts` | Conservar en pausa | `iniciarPruebaUnica`, `iniciarPruebaSuscripcion` | No depender de funciones desplegadas para el modelo Spark. |
 | `functions/src/actualizacionCompra.ts` y servicios de Play | Revisar | estado público, reconciliación | Evitar que el código pausado sobrescriba permisos manuales; conservar integración. |
 | `firestore.rules` | Adaptar si procede | `usuarios/{uid}/suscripcion/estado` | Estado comercial solo editable por servidor o administración confiable. |
 | `src/dominio/suscripcion.ts` | Adaptar | `EstadoSuscripcion`, `AccesoSuscripcion`, `resolverAccesoSuscripcion` | Permisos independientes de salida y copias. |
@@ -75,6 +94,8 @@ Leo revisa los pagos y comunica a Codex cada alta, reactivación o impago. Cuand
 ## FASE 1: Resolver decisiones y definir el modelo
 
 - [ ] Confirmar las decisiones pendientes con Leo; registrar las respuestas en este plan y actualizar los acuerdos vigentes sin eliminar el historial del plan pausado.
+- [ ] Antes de implementar o modificar Firebase, Codex debe verificar en Authentication las cuentas registradas de producción y pruebas por separado, usando la cuenta de desarrollo y confirmando cada proyecto. Comparar con la cuenta conocida de Pablo, las cuentas verificadas al elaborar el plan y las cuentas de prueba anotadas en `.credenciales-pruebas.local.md`; Leo confirmó que las cuentas verificadas hasta ahora son suyas salvo la de Pablo. Consultar ese archivo solo para esta comprobación y sin imprimir ni copiar contraseñas, credenciales o contenido sensible a comandos, registros, archivos versionados o chat.
+  - Si aparece cualquier cuenta distinta o no identificada, avisar a Leo y pedirle que indique cómo tratarla antes de aplicar cambios que puedan afectar su acceso o datos. No borrar, deshabilitar ni modificar usuarios durante esta revisión.
 - [ ] Definir en `src/dominio/suscripcion.ts` un permiso explícito `puedeGestionarCopias` independiente de `puedeGenerarSalida`, calculado con estado confiable y el antecedente `pagoConfirmadoAlgunaVez`. La exención acordada concede ambos; `pendiente` no concede permisos no confirmados.
 - [ ] Especificar campos, tipos, valores iniciales y migración de documentos privados y públicos por UID, con escrituras transaccionales desde un entorno administrativo; los clientes no deben poder asignarse pagos, Pro ni exenciones. Diseñar para conservar exenciones y evitar cambios accidentales en cuentas existentes.
 - [ ] Definir transición explícita: confirmar primer pago activa Pro y fija `pagoConfirmadoAlgunaVez = true`; desactivar Pro conserva ese indicador; reactivar no reinicia prueba. La desactivación la solicita Leo, no Mercado Pago automáticamente.
@@ -82,7 +103,7 @@ Leo revisa los pagos y comunica a Codex cada alta, reactivación o impago. Cuand
 
 ## FASE 2: Preparar servidor y operación manual
 
-- [ ] Diseñar e implementar en Spark la prueba desde la fecha de creación de Authentication, con siete días y autorización Pro sujeta a correo verificado. Evaluar cuidadosamente qué fechas y estados pueden comprobar las reglas de Firestore sin servidor propio; no confiar en una fecha o permiso proporcionados por el cliente. Conservar el código de `iniciarPruebaUnica` en pausa si la solución no utiliza funciones.
+- [ ] Implementar el diseño Spark después de validar la inicialización y el alta interrumpida; intentar iniciar los siete días inmediatamente al registrarse y sujetar Pro a correo verificado. Aceptar la extensión causada por inicialización tardía, sin confiar en fechas suministradas por el cliente. Conservar `iniciarPruebaUnica` en pausa.
 - [ ] Adaptar el contrato y documento público de estado para entregar `pagoConfirmadoAlgunaVez`, estado manual y gracia, sin exponer información sensible. Ajustar `firestore.rules` para que el cliente solo lea su estado y no pueda editarlo. No depender de una función invocable desplegada que requiera Blaze.
 - [ ] Diseñar operación administrativa ejecutable por Codex que identifique proyecto y UID de forma inequívoca, muestre antes y después sin secretos, conserve pagos anteriores y permita alta o baja idempotente. Nunca utilizar correos o datos reales de clientes en archivos versionados. No ejecutar operaciones reales sin solicitud específica de Leo.
 - [ ] Aislar la reconciliación Play y toda actualización de suscripciones que pueda sustituir el estado manual; no borrar la integración en pausa ni activar compras. Mantener Spark, sin solicitar cambios de facturación.
@@ -101,13 +122,14 @@ Leo revisa los pagos y comunica a Codex cada alta, reactivación o impago. Cuand
 
 - [ ] Adaptar referencia persistida para incluir permiso de copias, UID y proyecto; invalidar referencias antiguas o incompletas de forma segura y definir migración sin filtrar permisos entre cuentas.
 - [ ] Reutilizar hora de servidor y reloj monotónico Android para aplicar el fin exacto de la prueba; si el reloj no es verificable después de reiniciar, pedir conexión y conservar datos. El margen previo de Play no se aplica a la prueba.
-- [ ] Aplicar el criterio acordado para Pro manual sin conexión; documentar que una baja remota no llega a un dispositivo desconectado y que su efecto depende de la próxima verificación. Mantener el permiso de copia confirmado según el criterio offline acordado.
+- [ ] Aplicar como máximo cinco días sin conexión desde la última verificación confiable para Pro manual; después pedir conexión. No extender prueba ni gracia cuyo vencimiento sea conocido. Documentar que una baja remota no llega a un dispositivo desconectado. Mantener el permiso de copia confirmado de quien pagó, sujeto a la disponibilidad real de sus datos.
 - [ ] En web conservar el comportamiento documentado para sesión abierta y reconectar; no prometer disponibilidad offline no implementada. Revisar estados de carga, errores y cambio de proyecto.
 
 ## FASE TESTING
 
 ### Pruebas automatizadas por Codex
 
+- [ ] Codex preparará y ejecutará las pruebas específicas del diseño Spark tan pronto como exista una implementación comprobable, primero en el emulador con datos ficticios y después, cuando corresponda y dentro del alcance autorizado, en el proyecto de pruebas identificado explícitamente. Comprobar fecha de servidor, alta interrumpida, permisos y cinco días sin conexión; no afirmar que Spark quedó validado por las pruebas del diseño anterior.
 - [ ] Crear o adaptar pruebas de dominio que cubran las cuatro filas de la matriz, exenciones, prueba vencida, pendiente, activación, baja, reactivación y pago conservado; incluir límites exactos de siete y tres días, verificación tardía y sin reinicio de prueba.
 - [ ] Cubrir transacciones simultáneas, estado privado no modificable por cliente, cuentas anteriores, reinicio de app, cambio de usuario y proyecto, referencias obsoletas y comportamiento sin red con datos sintéticos.
 - [ ] Cubrir descarga, lectura, confirmación e importación JSON antes y después del pago; cambios de sesión o permisos durante operaciones y errores parciales; comprobar que funciones Pro y copias se controlan por separado.
