@@ -8,6 +8,8 @@ let servidor;
 let useAccesoManualStore;
 let servicio;
 let reloj;
+let firebase;
+let preferencias;
 
 before(async () => {
   const modulos = {
@@ -29,7 +31,7 @@ before(async () => {
         },
         load(id) {
           if (id === '\0firebase-android-ficticio')
-            return "export const obtenerFirebase = () => ({ aplicacion: { options: { projectId: 'ficticio' } } });";
+            return "let proyecto = 'ficticio'; export const cambiarProyecto = valor => { proyecto = valor; }; export const obtenerFirebase = () => ({ aplicacion: { options: { projectId: proyecto } } });";
           if (id === '\0capacitor-android-ficticio')
             return "export const Capacitor = { getPlatform: () => 'android' };";
           if (id === '\0preferencias-android-ficticio')
@@ -63,6 +65,33 @@ before(async () => {
   ({ useAccesoManualStore } = await servidor.ssrLoadModule('/src/stores/accesoManual.ts'));
   servicio = await servidor.ssrLoadModule('\0servicio-android-ficticio');
   reloj = await servidor.ssrLoadModule('\0reloj-android-ficticio');
+  firebase = await servidor.ssrLoadModule('\0firebase-android-ficticio');
+  preferencias = await servidor.ssrLoadModule('\0preferencias-android-ficticio');
+});
+
+test('no reutiliza referencias de otro proyecto ni datos incompletos', async () => {
+  setActivePinia(createPinia());
+  const store = useAccesoManualStore();
+  firebase.cambiarProyecto('proyecto-a');
+  reloj.cambiarReloj({ arranques: 3, milisegundosTranscurridos: 100 });
+  servicio.cambiarRespuesta({
+    inicioPrueba: 1000,
+    horaServidor: 1000,
+    estado: { pagoConfirmadoAlgunaVez: true, proActivo: true, exento: false, finGracia: null },
+  });
+  await store.cargar('cuenta-a');
+  assert.equal(store.acceso?.puedeGestionarCopias, true);
+  servicio.cambiarRespuesta(null);
+  firebase.cambiarProyecto('proyecto-b');
+  await store.cargar('cuenta-a');
+  assert.equal(store.acceso, null);
+  await preferencias.Preferences.set({
+    key: 'calcula-tu-presupuesto:acceso-manual-v1',
+    value: JSON.stringify({ uid: 'cuenta-a', proyecto: 'proyecto-b' }),
+  });
+  await store.cargar('cuenta-a');
+  assert.equal(store.acceso, null);
+  store.limpiar();
 });
 
 after(async () => {

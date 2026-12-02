@@ -7,6 +7,7 @@ test('una referencia Pro no verificable pide conexión y Gratis ofrece suscribir
   const modulos = {
     quasar: `export const avisos = []; export const useQuasar = () => ({ notify: aviso => avisos.push(aviso) });`,
     'vue-router': `export const useRouter = () => ({ push: async () => {} });`,
+    '@/configuracion/configuracionSuscripcion': `export const ACCESO_MANUAL_HABILITADO = false;`,
     '@/stores/autenticacion': `export const cuenta = { estaAutenticado: true, solicitarInicioSesion: () => {} }; export const useAutenticacionStore = () => cuenta;`,
     '@/stores/suscripcion': `export const suscripcion = { estado: { tipo: 'pro' }, acceso: { puedeGenerarSalida: false }, error: 'Referencia no verificable' }; export const useSuscripcionStore = () => suscripcion;`,
   };

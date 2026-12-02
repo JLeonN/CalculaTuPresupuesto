@@ -11,6 +11,8 @@ import { RepositorioMaterialesLocal } from '../src/repositorios/materiales/Repos
 import { RepositorioPresupuestosLocal } from '../src/repositorios/presupuestos/RepositorioPresupuestosLocal';
 import { RepositorioConfiguracionLocal } from '../src/repositorios/configuracion/RepositorioConfiguracionLocal';
 import { ServicioRespaldo } from '../src/servicios/respaldo/ServicioRespaldo';
+import { createPinia, setActivePinia } from 'pinia';
+import { useAccesoManualStore } from '../src/stores/accesoManual';
 
 function crearAlmacenamientoMemoria(): AlmacenamientoClaveValor {
   const valores = new Map<string, string>();
@@ -35,6 +37,14 @@ function crearServicio(almacenamiento: AlmacenamientoClaveValor): ServicioRespal
 }
 
 test('importar dos veces agrega faltantes una sola vez y conserva registros existentes', async () => {
+  setActivePinia(createPinia());
+  useAccesoManualStore().acceso = {
+    puedeGenerarSalida: true,
+    puedeGestionarCopias: true,
+    mostrarMarca: false,
+    mostrarPublicidad: false,
+    necesitaConexion: false,
+  };
   const origen = crearAlmacenamientoMemoria();
   const destino = crearAlmacenamientoMemoria();
   const servicioOrigen = crearServicio(origen);

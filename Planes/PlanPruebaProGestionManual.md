@@ -2,7 +2,7 @@
 
 ## Descripción del plan
 
-Preparar el registro público con siete días de prueba desde el registro y funciones Pro al verificar el correo, cobros gestionados por Leo fuera de la app y gestión manual de permisos por Codex a pedido de Leo. La integración de Google Play queda en pausa y se conserva. Leo autorizó implementar y probar este plan. No autorizó desplegar a producción ni publicar.
+Preparar el registro público con siete días de prueba desde el registro y funciones Pro al verificar el correo, cobros gestionados por Leo fuera de la app y gestión manual de permisos por Codex a pedido de Leo. La integración de Google Play queda en pausa y se conserva. El 2 de diciembre de 2026 Leo pidió preparar la puesta en producción y completar las comprobaciones pendientes. No autorizó expresamente hacer push ni crear un commit.
 
 ## Objetivo principal
 
@@ -30,12 +30,12 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 ## Contexto técnico verificado
 
 - Quasar, Vue 3, TypeScript, Pinia, Firebase Authentication y Firestore; web y Android comparten base. Las reglas locales de `firestore.rules` limitan datos al propietario con correo verificado.
-- `src/configuracion/configuracionSuscripcion.ts` mantiene `SUSCRIPCION_HABILITADA = false`. Sin activarla, `src/stores/autenticacion.ts` concede salidas a cualquier cuenta autenticada; no asumir que las reglas de suscripción ya están activas.
+- Al elaborar este plan, `src/configuracion/configuracionSuscripcion.ts` mantenía desactivados ambos interruptores y se concedían salidas a cualquier cuenta autenticada. El 2 de diciembre se activó localmente el acceso manual después de preparar las reglas y exenciones de producción; Play sigue en pausa.
 - `functions/src/pruebaSuscripcion.ts` prepara la prueba transaccional de diez días, con estado privado y público y cuenta especial para usuarios anteriores a la activación. `functions/src/index.ts` expone la función invocable; no está lista para usar sin configuración y despliegue. Las funciones existentes también están conectadas con Google Play.
 - `src/stores/suscripcion.ts`, `src/servicios/suscripcion/accesoSinConexion.ts`, `referenciaTiempo.ts` y `referenciaPersistente.ts` preparan referencias de servidor y reloj Android: la prueba no recibe margen; tras reinicio sin referencia válida se exige conexión. La web abierta conserva temporalmente el último estado. El margen previo de cinco días correspondía a una renovación de Play, no se traslada automáticamente al modelo manual.
-- `src/components/configuracion/PanelCopiasSeguridad.vue` y `src/servicios/respaldo/ServicioRespaldo.ts` comprueban actualmente autenticación, no primer pago. Los repositorios leen y escriben datos normales de la cuenta: impedir el botón JSON en el cliente no impide que un usuario técnicamente avanzado acceda a sus propios datos mediante otros medios.
+- Al elaborar el plan, el panel y el servicio de copias comprobaban autenticación, no primer pago. Ahora comprueban ambos permisos. Los repositorios leen y escriben datos normales de la cuenta: impedir el botón JSON en el cliente no impide que un usuario técnicamente avanzado acceda a sus propios datos mediante otros medios.
 - Firebase de pruebas y producción se mantiene en el plan gratuito Spark. Leo decidió no usar Blaze en esta etapa; no proponer activarlo como solución actual. Las Cloud Functions preparadas no pueden asumirse desplegables bajo esta restricción: investigar un diseño compatible con Spark para fecha y permisos confiables y registrar cualquier limitación antes de implementar. Verificar proyecto, cuenta y entorno con el MCP de Firebase cuando corresponda. El plan anterior `Planes/PlanSuscripcionPro.md` permanece en pausa.
-- La instrucción explícita de Leo para este trabajo es que Codex ejecute el testing. Para implementación y compilación Android se requiere la aprobación explícita establecida en `AGENTS.md`; Leo completa personalmente MFA y consentimientos. Este plan no autoriza producción ni cambios de facturación.
+- La instrucción explícita de Leo para este trabajo es que Codex ejecute el testing. Leo pidió completar la preparación para producción; él completa personalmente MFA y consentimientos. La solicitud no autoriza cambios de facturación.
 
 ## Alcance
 
@@ -130,10 +130,10 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 ### Pruebas automatizadas por Codex
 
 - [x] Ejecutar las pruebas específicas del diseño Spark en emuladores con datos ficticios y en el proyecto de pruebas identificado. Se comprobaron la fecha del servidor, recuperación de alta, permisos y cinco días sin conexión simulados.
-- [ ] Crear o adaptar pruebas de dominio que cubran las cuatro filas de la matriz, exenciones, prueba vencida, pendiente, activación, baja, reactivación y pago conservado; incluir límites exactos de siete y tres días, verificación tardía y sin reinicio de prueba.
-- [ ] Cubrir transacciones simultáneas, estado privado no modificable por cliente, cuentas anteriores, reinicio de app, cambio de usuario y proyecto, referencias obsoletas y comportamiento sin red con datos sintéticos.
-- [ ] Cubrir descarga, lectura, confirmación e importación JSON antes y después del pago; cambios de sesión o permisos durante operaciones y errores parciales; comprobar que funciones Pro y copias se controlan por separado.
-- [ ] Ejecutar los comandos existentes pertinentes: `npm run test:suscripcion`, `npm run test:respaldo`, `npm run test:reloj`, `npm run test:panel-suscripcion`, `npm run test:firebase`, `npm run typecheck` y `npm run lint:check`. Revisar dependencias y requisitos del emulador; registrar fallos y omisiones sin afirmar éxito no observado.
+- [x] Cubrir las cuatro filas de la matriz, exenciones, prueba vencida, activación, baja, reactivación y pago conservado; incluir límites exactos de siete y tres días, verificación y ausencia de reinicio de la prueba. La falta de referencia conserva el acceso pendiente hasta comprobarlo.
+- [x] Cubrir transacciones simultáneas, estado privado no modificable por cliente, cuentas anteriores, reinicio de app, cambio de usuario y proyecto, referencias incompletas y comportamiento sin red con datos sintéticos.
+- [x] Cubrir descarga, lectura, confirmación e importación JSON antes y después del pago; cambios de sesión o permisos durante operaciones y errores parciales; comprobar que funciones Pro y copias se controlan por separado. La descarga web se verificó interceptando el enlace; el selector Android se probó con datos ficticios.
+- [x] Ejecutar las pruebas pertinentes de suscripción, respaldo, reloj, panel, Firebase, TypeScript y formato. Las pruebas de Firebase se ejecutaron con puertos alternativos porque el puerto habitual estaba ocupado; no se modificaron los proyectos reales durante esas pruebas.
 
 ### Interfaz y Android por Codex
 
@@ -150,11 +150,28 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 - [x] Fase 4: Adaptar funcionamiento sin conexión. Las pruebas del límite de cinco días usan tiempo simulado.
 - [ ] Fase Testing.
 
-Fecha de creación: 1 de diciembre de 2026  
-Fecha de última actualización: 1 de diciembre de 2026  
+Fecha de creación: 1 de diciembre de 2026
+
+Fecha de última actualización: 2 de diciembre de 2026
+
 Estado: EN PROCESO
 
 ## Avance de implementación
+
+- [x] El 2 de diciembre de 2026 Leo decidió mantener por ahora el mensaje de soporte genérico; el número o enlace se definirá más adelante.
+- [x] El 2 de diciembre de 2026 Leo decidió posponer la conversación sobre las condiciones de cobro y el canal Android. Continuar con las comprobaciones técnicas sin asumir que autorizó un canal de distribución concreto.
+- [x] El 2 de diciembre de 2026 pasaron 29 pruebas de reglas, concurrencia, autenticación y administración en emuladores. Además, se forzó el rechazo de la creación de la prueba, se restauraron las reglas y se confirmó que el reintento crea una fecha única; dos casos de integración pasaron. Un intento anterior de simular la desconexión no era fiable por las conexiones separadas del SDK y se sustituyó por el rechazo controlado; no demuestra una desconexión real durante el registro.
+- [x] La compilación web con configuración de producción y acceso manual activado se generó en una copia temporal aislada, sin publicarla.
+- [x] El 2 de diciembre de 2026 se validaron y desplegaron únicamente las reglas de Firestore en producción y se comprobó su presencia. Se prepararon y verificaron las exenciones de las tres cuentas existentes; dos conservaban una exención anterior y la tercera se incluyó por la decisión de Leo sobre las cuentas existentes. No se publicaron versiones de la app.
+- [x] El acceso manual se activó en el código local después de preparar producción. `test:respaldo` se adaptó para utilizar un permiso de copia simulado y sus dos casos pasaron; `test:acceso-manual` pasó con once casos.
+- [x] La aplicación local conectada a producción conservó la sesión existente y mostró ambas acciones de copia habilitadas tras la migración. No se descargaron ni importaron datos reales.
+- [x] Se comprobó que las referencias Android de otro proyecto o incompletas no conceden permisos. Con el acceso manual activado pasaron doce casos de `test:acceso-manual`, dos de respaldo, trece de suscripción, dos de reloj y siete del panel. La compilación web del proyecto con configuración de producción también terminó correctamente.
+- [x] En una vista web aislada con datos ficticios, se bloqueó la lectura de JSON antes del pago y se completó la previsualización, confirmación e importación después; tras la baja se pudo volver a leer sin duplicar registros. Un nuevo intento de observar el evento de descarga agotó el tiempo en el navegador de pruebas; no se considera repetida esa descarga.
+- [x] Se aclaró el intento anterior: el aviso de Pro impedía el clic en descarga. Al cerrarlo y repetir la prueba con pago anterior y Pro vencido, la vista ficticia generó el enlace de descarga JSON y mostró el aviso de inicio. Se interceptó el enlace para no guardar archivos; la prueba no verifica el guardado físico.
+- [x] En la vista de copias web con datos ficticios se comprobó el ancho del contenido a 360, 768 y 1280 píxeles: el diseño no desbordó horizontalmente en ninguno de los tres tamaños.
+- [x] Se regeneró y compiló Android con la configuración de Firebase y publicidad de producción. La APK generada es de release, sin firma, y se verificó su paquete. No se instaló ni publicó.
+- [x] La comprobación final de TypeScript y `lint:check` pasó con el acceso manual activado. Las modificaciones siguen sin commit ni push.
+- [ ] Antes de distribuir mediante Google Play, revisar el modelo de cobro propuesto: la [política de pagos de Google Play](https://support.google.com/googleplay/android-developer/answer/9858738?hl=es) exige normalmente Play Billing para funciones digitales y limita dirigir usuarios a otros medios de pago, sujeto a excepciones y programas aplicables. Un mensaje genérico de soporte no garantiza por sí solo que el recorrido de cobro cumpla la política.
 
 - [x] Revisión en Authentication de ambos proyectos: las cuentas visibles coinciden con las confirmadas por Leo; no se modificaron usuarios ni proyectos.
 - [x] Modelo aislado de acceso manual con prueba, pago histórico, gracia y límite sin conexión; tres pruebas de dominio aprobadas.
@@ -180,7 +197,7 @@ Estado: EN PROCESO
 - [x] Las pruebas administrativas con emuladores aprobaron vista previa, pago, gracia, reactivación, migración y rechazo de un documento incompleto; las pruebas de copias también comprobaron la revocación del permiso durante la lectura. Un primer intento de emulador encontró el puerto ocupado y se repitió con puertos libres.
 - [x] La interfaz web aislada comprobó con un archivo ficticio que una revocación durante la lectura cancela la previsualización y muestra el aviso. Las pruebas automáticas también cubren el cambio de cuenta durante la lectura, la revocación entre grupos de importación, los límites exactos de prueba y gracia y la exención con reloj inválido; `test:acceso-manual` pasó con once casos y `typecheck` terminó correctamente.
 - [x] Tras la corrección de copias, se recompiló Android con Firebase y publicidad de pruebas, se verificó el paquete y se reinstaló en el POCO sin borrar datos. Se confirmó que recuperó la sesión y ambos permisos de la exención migrada.
-- [ ] Completar las comprobaciones autenticadas pendientes en Firebase real de pruebas y validar la migración de exenciones antes de activar el indicador de acceso manual. La herramienta administrativa CLI necesita credenciales de aplicación no configuradas; la operación sintética por MCP sí se comprobó.
+- [ ] Completar las comprobaciones autenticadas pendientes. La migración de exenciones ya se verificó en producción mediante el MCP; la herramienta administrativa CLI sigue necesitando credenciales de aplicación no configuradas en esta PC.
 - [x] Comprobar en el POCO desconexión, reconexión y reinicio; el límite de cinco días se comprobó con tiempo simulado.
-- [ ] Antes de generar una APK para distribución, regenerar los recursos Android para el entorno correcto: la APK de depuración instalada en el POCO usa Firebase y publicidad de pruebas.
+- [x] Regenerar los recursos Android para producción antes de preparar distribución. La APK de depuración instalada en el POCO sigue usando Firebase y publicidad de pruebas; la APK de release generada no está firmada.
 - [ ] Completar la integración, las pruebas del flujo real y la documentación operativa antes de activar el acceso manual.

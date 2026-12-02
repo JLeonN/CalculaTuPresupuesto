@@ -2,6 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { initializeApp, deleteApp } from 'firebase/app';
 import {
@@ -106,4 +107,40 @@ test('el cliente registra la prueba antes de verificar y lee el estado comercial
   assert.equal(pagada.estado.proActivo, true);
   assert.equal(pagada.estado.pagoConfirmadoAlgunaVez, true);
   assert.ok(pagada.horaServidor >= primera);
+});
+
+test('un alta interrumpida recupera la prueba al reintentar', async () => {
+  const autenticacion = getAuth(firebase);
+  const baseDatos = getFirestore(firebase);
+  const nueva = (
+    await createUserWithEmailAndPassword(
+      autenticacion,
+      'recuperacion-sintetica@example.test',
+      'clave-sintetica-456',
+    )
+  ).user;
+  const reglas = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const reglasInterrumpidas = reglas.replace(
+    'allow create: if request.auth != null && request.auth.uid == uid',
+    'allow create: if false && request.auth != null && request.auth.uid == uid',
+  );
+  assert.notEqual(reglasInterrumpidas, reglas);
+  const actualizarReglas = async (contenido) => {
+    const respuesta = await fetch(
+      `http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/demo-calcula-pruebas:securityRules`,
+      { method: 'PUT', body: JSON.stringify({ rules: { files: [{ content: contenido }] } }) },
+    );
+    assert.equal(respuesta.ok, true);
+  };
+  await actualizarReglas(reglasInterrumpidas);
+  try {
+    await assert.rejects(servicio.iniciarPruebaManual(nueva.uid));
+  } finally {
+    await actualizarReglas(reglas);
+  }
+  await servicio.iniciarPruebaManual(nueva.uid);
+  const referencia = doc(baseDatos, 'usuarios', nueva.uid, 'accesoManual', 'prueba');
+  const inicio = (await getDocFromServer(referencia)).data().inicio.toMillis();
+  await servicio.iniciarPruebaManual(nueva.uid);
+  assert.equal((await getDocFromServer(referencia)).data().inicio.toMillis(), inicio);
 });
