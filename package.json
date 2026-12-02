@@ -19,6 +19,8 @@
     "test:firebase": "npx --yes firebase-tools@14.22.0 emulators:exec --config firebase.emulador.suscripcion.json --only firestore --project demo-calcula-pruebas \"tsx --test tests/reglasFirestore.test.mjs tests/asociacionCompra.test.ts\"",
     "test:respaldo": "tsx --test tests/importacionRespaldo.test.ts tests/escriturasFirestore.test.ts",
     "test:suscripcion": "tsx --test tests/suscripcion.test.ts",
+    "test:acceso-manual": "tsx --test tests/accesoManual.test.ts tests/accesoManualStore.test.mjs tests/accesoManualAndroid.test.mjs tests/copiasAccesoManual.test.mjs",
+    "acceso:administrar": "tsx functions/src/administrarAccesoManual.ts",
     "test:reloj": "node --test tests/relojAndroid.test.mjs",
     "test:reloj-android:preparar": "node scripts/preparar-reloj-android.mjs",
     "test:ciclo-android:preparar": "node scripts/preparar-ciclo-android.mjs",

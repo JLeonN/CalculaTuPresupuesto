@@ -6,6 +6,8 @@ import android.os.Bundle;
 public class PruebaInterfazSuscripcionActivity extends MainActivity {
     @Override public void onCreate(Bundle estado) {
         super.onCreate(estado);
-        getBridge().getWebView().loadUrl("https://localhost/ch-interfaz/aplicacion-suscripcion.html");
+        String modo = getIntent().getStringExtra("modo");
+        String pagina = "manual".equals(modo) ? "acceso-manual.html#/configuracion" : "aplicacion-suscripcion.html";
+        getBridge().getWebView().loadUrl("https://localhost/ch-interfaz/" + pagina);
     }
 }

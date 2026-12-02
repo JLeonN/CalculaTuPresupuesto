@@ -10,7 +10,7 @@ const salida = fileURLToPath(
 const modulos = {
   '@/configuracion/firebase': `export const estaFirebaseConfigurado = () => false;
     export const obtenerFirebase = () => ({ aplicacion: { options: { projectId: 'proyecto-ficticio' } } });`,
-  '@/configuracion/configuracionSuscripcion': `export const SUSCRIPCION_HABILITADA = true;`,
+  '@/configuracion/configuracionSuscripcion': `export const SUSCRIPCION_HABILITADA = true; export const ACCESO_MANUAL_HABILITADO = false;`,
   '@/servicios/suscripcion/servicioSuscripcion': `
     export const consultarEstadoSuscripcion = async () => ({ estado: window.__estadoFicticio, horaServidor: Date.now(), mostrarAvisoPrueba: false });
     export const reconciliarSuscripcion = async () => 'limitada';
@@ -43,8 +43,19 @@ const modulos = {
       gestionarSuscripcionAndroid = bloquear, recuperarComprasAndroid = bloquear;`,
 };
 const probarAdmob = process.argv.includes('--admob-prueba');
-if (process.argv.slice(2).some((argumento) => argumento !== '--admob-prueba'))
+const probarAccesoManual = process.argv.includes('--acceso-manual');
+if (
+  process.argv
+    .slice(2)
+    .some((argumento) => argumento !== '--admob-prueba' && argumento !== '--acceso-manual')
+)
   throw new Error('Opción de prueba desconocida.');
+if (probarAccesoManual) {
+  modulos['@/configuracion/configuracionSuscripcion'] =
+    'export const SUSCRIPCION_HABILITADA = false; export const ACCESO_MANUAL_HABILITADO = true;';
+  modulos['@/servicios/suscripcion/accesoManualFirebase'] =
+    `export const iniciarPruebaManual = async () => { throw new Error('Bloqueado'); }; export const consultarAccesoManual = iniciarPruebaManual;`;
+}
 if (probarAdmob) {
   delete modulos['@/composables/usePublicidad'];
   modulos['@/configuracion/configuracionPublicidad'] = `
@@ -97,7 +108,12 @@ await build({
     emptyOutDir: true,
     rollupOptions: {
       input: fileURLToPath(
-        new URL('../tests/fixtures/aplicacion-suscripcion.html', import.meta.url),
+        new URL(
+          probarAccesoManual
+            ? '../tests/fixtures/acceso-manual.html'
+            : '../tests/fixtures/aplicacion-suscripcion.html',
+          import.meta.url,
+        ),
       ),
     },
   },

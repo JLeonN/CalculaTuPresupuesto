@@ -4,6 +4,8 @@ Documento de conversación para reunir las decisiones comerciales. No es un plan
 
 ## Enfoque actual: diciembre de 2026
 
+La especificación vigente y los avances se encuentran en `Planes/PlanPruebaProGestionManual.md`: prueba de siete días desde el registro con verificación de correo, copias JSON habilitadas desde el primer pago y conservadas después de la baja, tres días de gracia por impago y hasta cinco días sin conexión. La gestión es manual y Firebase permanece en Spark. Las indicaciones anteriores sobre el cierre del registro o el inicio de la prueba quedan reemplazadas por el plan.
+
 Este enfoque reemplaza las decisiones anteriores que se opongan a él mientras esté vigente. Los acuerdos y el trabajo anteriores quedan en pausa para una posible reanudación; no deben ejecutarse sin revisarlos.
 
 - La iniciativa de suscripción mediante Google Play queda en pausa, sin descartar el trabajo preparado. La integración no se considera activada por este acuerdo.

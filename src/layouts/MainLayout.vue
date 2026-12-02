@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch, type WatchStopHandle } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch, type WatchStopHandle } from 'vue';
 import { useRoute } from 'vue-router';
 import LogoEmpresa from '@/components/LogoEmpresa.vue';
 import {
@@ -13,14 +13,22 @@ import { useIdentidadAplicacion } from '@/composables/useIdentidadAplicacion';
 import { usePublicidad } from '@/composables/usePublicidad';
 import { useAutenticacionStore } from '@/stores/autenticacion';
 import { useConfiguracionStore } from '@/stores/configuracion';
-import { SUSCRIPCION_HABILITADA } from '@/configuracion/configuracionSuscripcion';
+import {
+  ACCESO_MANUAL_HABILITADO,
+  SUSCRIPCION_HABILITADA,
+} from '@/configuracion/configuracionSuscripcion';
 import { useSuscripcionStore } from '@/stores/suscripcion';
+import { useAccesoManualStore } from '@/stores/accesoManual';
 import { crearReintentoConexion } from '@/servicios/suscripcion/reintentoConexion';
 
 const ruta = useRoute();
 const autenticacionStore = useAutenticacionStore();
 const configuracionStore = useConfiguracionStore();
 const suscripcionStore = useSuscripcionStore();
+const accesoManualStore = useAccesoManualStore();
+const avisoAccesoManualVisible = ref(false);
+const avisoAccesoManualConexion = ref(false);
+let avisoMostradoPara = '';
 const { nombreEmpresaVisible, logoVisible, textoAlternativoLogo, sincronizarFavicon } =
   useIdentidadAplicacion();
 const { altoBanner, iniciarPublicidad, detenerPublicidad } = usePublicidad();
@@ -43,7 +51,14 @@ function revisarPublicidadAlVolver(): void {
   if (document.visibilityState === 'visible') {
     actualizarPublicidad();
     actualizarSuscripcion();
+    actualizarAccesoManual();
   }
+}
+
+function actualizarAccesoManual(): void {
+  const uid = autenticacionStore.usuario?.id;
+  if (ACCESO_MANUAL_HABILITADO && uid && navigator.onLine && !accesoManualStore.cargando)
+    void accesoManualStore.cargar(uid);
 }
 
 const reintentoSuscripcion = crearReintentoConexion({
@@ -58,6 +73,27 @@ const actualizarSuscripcion = reintentoSuscripcion.solicitar;
 
 watch(() => autenticacionStore.mostrarPublicidad, actualizarPublicidad, { immediate: true });
 watch(
+  () => ({ uid: autenticacionStore.usuario?.id, acceso: accesoManualStore.acceso }),
+  ({ uid, acceso }) => {
+    if (!uid) {
+      avisoMostradoPara = '';
+      avisoAccesoManualVisible.value = false;
+      return;
+    }
+    if (
+      ACCESO_MANUAL_HABILITADO &&
+      acceso &&
+      !acceso.puedeGenerarSalida &&
+      avisoMostradoPara !== `${uid}:${acceso.necesitaConexion ? 'conexion' : 'soporte'}`
+    ) {
+      avisoMostradoPara = `${uid}:${acceso.necesitaConexion ? 'conexion' : 'soporte'}`;
+      avisoAccesoManualConexion.value = acceso.necesitaConexion;
+      avisoAccesoManualVisible.value = true;
+    }
+    if (acceso?.puedeGenerarSalida) avisoMostradoPara = '';
+  },
+);
+watch(
   () => suscripcionStore.cargando,
   (cargando) => {
     if (!cargando) reintentoSuscripcion.alTerminar();
@@ -68,6 +104,7 @@ onMounted(() => {
   window.addEventListener('resize', actualizarPublicidad);
   document.addEventListener('visibilitychange', revisarPublicidadAlVolver);
   window.addEventListener('online', actualizarSuscripcion);
+  window.addEventListener('online', actualizarAccesoManual);
   detenerSincronizacionFavicon = sincronizarFavicon();
   void configuracionStore.asegurarConfiguracionCargada();
 });
@@ -76,6 +113,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', actualizarPublicidad);
   document.removeEventListener('visibilitychange', revisarPublicidadAlVolver);
   window.removeEventListener('online', actualizarSuscripcion);
+  window.removeEventListener('online', actualizarAccesoManual);
   void detenerPublicidad();
   detenerSincronizacionFavicon?.();
 });
@@ -158,6 +196,27 @@ function estaActivo(elemento: ElementoNavegacion): boolean {
     <q-page-container>
       <router-view :key="autenticacionStore.usuario?.id ?? 'visitante'" />
     </q-page-container>
+
+    <q-dialog v-model="avisoAccesoManualVisible">
+      <q-card>
+        <q-card-section>
+          <h2 class="titulo-seccion">
+            {{
+              avisoAccesoManualConexion ? 'Conectate a internet' : 'Funciones Pro no disponibles'
+            }}
+          </h2>
+          <p v-if="avisoAccesoManualConexion">
+            Conectate para verificar tu acceso. Tus datos permanecen guardados.
+          </p>
+          <p v-else>
+            Contactá con soporte para recuperar las funciones Pro. Tus datos permanecen guardados.
+          </p>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="Entendido" @click="avisoAccesoManualVisible = false" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-dialog
       :model-value="SUSCRIPCION_HABILITADA && suscripcionStore.avisoPruebaVisible"

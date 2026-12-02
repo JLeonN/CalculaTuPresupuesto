@@ -3,6 +3,7 @@ import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { FirebaseError } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   GoogleAuthProvider,
   linkWithCredential,
   linkWithPopup,
@@ -21,6 +22,8 @@ import {
 import { obtenerFirebase } from '@/configuracion/firebase';
 import type { CredencialesAcceso, UsuarioAutenticado } from '@/dominio/autenticacion';
 import type { ServicioAutenticacion } from './ServicioAutenticacion';
+import { ACCESO_MANUAL_HABILITADO } from '@/configuracion/configuracionSuscripcion';
+import { iniciarPruebaManual } from '@/servicios/suscripcion/accesoManualFirebase';
 
 const PROVEEDOR_GOOGLE = new GoogleAuthProvider();
 
@@ -95,6 +98,13 @@ export class ServicioAutenticacionFirebase implements ServicioAutenticacion {
       contrasena,
     );
     try {
+      if (ACCESO_MANUAL_HABILITADO) {
+        try {
+          await iniciarPruebaManual(resultado.user.uid);
+        } catch {
+          /* Se reintenta al iniciar sesión. */
+        }
+      }
       await updateProfile(resultado.user, { displayName: nombre.trim() });
       await sendEmailVerification(resultado.user);
     } finally {
@@ -106,6 +116,13 @@ export class ServicioAutenticacionFirebase implements ServicioAutenticacion {
     const resultado = Capacitor.isNativePlatform()
       ? await signInWithCredential(this.autenticacion, await this.obtenerCredencialGoogleNativa())
       : await signInWithPopup(this.autenticacion, PROVEEDOR_GOOGLE);
+    if (ACCESO_MANUAL_HABILITADO && getAdditionalUserInfo(resultado)?.isNewUser) {
+      try {
+        await iniciarPruebaManual(resultado.user.uid);
+      } catch {
+        /* Se reintenta al iniciar sesión. */
+      }
+    }
     return convertirUsuario(resultado.user)!;
   }
 

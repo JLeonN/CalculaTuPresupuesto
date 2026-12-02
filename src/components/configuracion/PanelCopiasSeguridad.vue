@@ -13,6 +13,8 @@ import {
 } from '@/servicios/respaldo/ServicioRespaldo';
 import { descargarArchivoRespaldo } from '@/servicios/respaldo/archivosRespaldo';
 import { useAutenticacionStore } from '@/stores/autenticacion';
+import { useAccesoManualStore } from '@/stores/accesoManual';
+import { ACCESO_MANUAL_HABILITADO } from '@/configuracion/configuracionSuscripcion';
 
 const TAMANO_MAXIMO_RESPALDO_BYTES = 50 * 1024 * 1024;
 const props = defineProps<{
@@ -21,6 +23,7 @@ const props = defineProps<{
 }>();
 const $q = useQuasar();
 const autenticacionStore = useAutenticacionStore();
+const accesoManualStore = useAccesoManualStore();
 const servicioRespaldo = crearServicioRespaldo();
 const entradaArchivo = ref<HTMLInputElement | null>(null);
 const operacion = ref<'descarga' | 'lectura' | 'importacion' | null>(null);
@@ -36,6 +39,18 @@ watch(
     resumenImportacion.value = null;
     confirmacionVisible.value = false;
     errorAccion.value = null;
+  },
+);
+watch(
+  () => accesoManualStore.acceso?.puedeGestionarCopias,
+  (permitido) => {
+    if (ACCESO_MANUAL_HABILITADO && !permitido) {
+      respaldoSeleccionado.value = null;
+      resumenImportacion.value = null;
+      confirmacionVisible.value = false;
+    } else if (ACCESO_MANUAL_HABILITADO && permitido) {
+      errorAccion.value = null;
+    }
   },
 );
 const hayRegistrosNuevos = computed(() => {
@@ -55,7 +70,13 @@ onMounted(() => {
 
 async function comprobarAcceso(): Promise<boolean> {
   await autenticacionStore.inicializarSesion();
-  if (autenticacionStore.estaAutenticado) return true;
+  if (autenticacionStore.estaAutenticado) {
+    if (!ACCESO_MANUAL_HABILITADO || accesoManualStore.acceso?.puedeGestionarCopias) return true;
+    errorAccion.value = accesoManualStore.disponible
+      ? 'Las copias de seguridad se habilitan después del primer pago confirmado.'
+      : 'Conectate para verificar el acceso a tus copias de seguridad.';
+    return false;
+  }
   autenticacionStore.solicitarInicioSesion();
   return false;
 }
@@ -248,7 +269,12 @@ function obtenerMensaje(errorCapturado: unknown, mensajePredeterminado: string):
         no-caps
         icon="download"
         label="Descargar copia"
-        :icon-right="autenticacionStore.estaAutenticado ? undefined : 'lock'"
+        :icon-right="
+          autenticacionStore.estaAutenticado &&
+          (!ACCESO_MANUAL_HABILITADO || accesoManualStore.acceso?.puedeGestionarCopias)
+            ? undefined
+            : 'lock'
+        "
         :loading="operacion === 'descarga'"
         :disable="operacion !== null"
         @click="descargarCopia"
@@ -259,7 +285,12 @@ function obtenerMensaje(errorCapturado: unknown, mensajePredeterminado: string):
         no-caps
         icon="upload_file"
         label="Importar copia"
-        :icon-right="autenticacionStore.estaAutenticado ? undefined : 'lock'"
+        :icon-right="
+          autenticacionStore.estaAutenticado &&
+          (!ACCESO_MANUAL_HABILITADO || accesoManualStore.acceso?.puedeGestionarCopias)
+            ? undefined
+            : 'lock'
+        "
         :loading="operacion === 'lectura'"
         :disable="operacion !== null"
         @click="abrirSelectorCopia"

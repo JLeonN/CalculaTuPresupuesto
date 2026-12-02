@@ -24,7 +24,8 @@ const servidor = await createServer({
       },
       load(id) {
         if (id === moduloAislamiento) return 'export const panelAislado = true;';
-        if (id === moduloSuscripcion) return 'export const SUSCRIPCION_HABILITADA = true;';
+        if (id === moduloSuscripcion)
+          return 'export const SUSCRIPCION_HABILITADA = true; export const ACCESO_MANUAL_HABILITADO = false;';
         if (id === moduloServicio)
           return `
           export const consultarEstadoSuscripcion = async () => ({ estado: window.__estadoFicticio, horaServidor: Date.now(), mostrarAvisoPrueba: false });

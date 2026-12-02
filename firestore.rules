@@ -10,6 +10,29 @@ service cloud.firestore {
       return request.resource.data.id is string && request.resource.data.id == id;
     }
 
+    // La cuenta puede iniciar una sola prueba con fecha del servidor, incluso antes de verificar.
+    match /usuarios/{uid}/accesoManual/prueba {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['inicio'])
+        && request.resource.data.inicio == request.time;
+      allow update, delete: if false;
+    }
+
+    match /usuarios/{uid}/accesoManual/reloj {
+      allow read: if esPropietario(uid);
+      allow create, update: if esPropietario(uid)
+        && request.resource.data.keys().hasOnly(['hora'])
+        && request.resource.data.hora == request.time;
+      allow delete: if false;
+    }
+
+    // La gestión de pagos corresponde exclusivamente a la administración.
+    match /usuarios/{uid}/accesoManual/comercial {
+      allow read: if esPropietario(uid);
+      allow write: if false;
+    }
+
     // El servidor administra el estado; ningún cliente puede modificarlo.
     match /usuarios/{uid}/suscripcion/estado {
       allow read: if esPropietario(uid);

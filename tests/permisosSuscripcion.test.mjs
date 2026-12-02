@@ -32,7 +32,7 @@ before(async () => {
             export const obtenerFirebase = () => ({ aplicacion: { options: { projectId: 'proyecto-sintetico' } } });`;
           }
           if (id === MODULOS['@/configuracion/configuracionSuscripcion']) {
-            return 'export const SUSCRIPCION_HABILITADA = true;';
+            return 'export const SUSCRIPCION_HABILITADA = true; export const ACCESO_MANUAL_HABILITADO = false;';
           }
           if (id === MODULOS['@/servicios/suscripcion/servicioSuscripcion']) {
             return `export const respuesta = { estado: { tipo: 'pendiente' }, horaServidor: 0, mostrarAvisoPrueba: false };

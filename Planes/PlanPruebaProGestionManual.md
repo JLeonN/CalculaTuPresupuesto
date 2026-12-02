@@ -12,12 +12,12 @@ Preparar el registro público con siete días de prueba desde el registro y func
 
 ## Estados acordados
 
-| Cuenta | Funciones Pro | Importar y exportar JSON |
-| --- | --- | --- |
-| Prueba vigente y correo verificado, nunca pagó | Sí | No |
-| Pago confirmado y Pro activo | Sí | Sí |
-| Pagó anteriormente y Pro desactivado | No | Sí |
-| Prueba terminada y nunca pagó | No | No |
+| Cuenta                                         | Funciones Pro | Importar y exportar JSON |
+| ---------------------------------------------- | ------------- | ------------------------ |
+| Prueba vigente y correo verificado, nunca pagó | Sí            | No                       |
+| Pago confirmado y Pro activo                   | Sí            | Sí                       |
+| Pagó anteriormente y Pro desactivado           | No            | Sí                       |
+| Prueba terminada y nunca pagó                  | No            | No                       |
 
 Como objetivo, los siete días corren desde el registro, sin esperar a verificar el correo. Leo acepta que una demora o un fallo al registrar la fecha pueda dar más de siete días. La verificación habilita Pro por el tiempo restante del plazo registrado, sin reiniciarlo; si se verifica después del vencimiento, no hay prueba Pro restante. El indicador de primer pago debe conservarse al desactivar Pro. Las cuentas exentas acordadas mantienen acceso completo permanente, identificadas de forma segura por UID. La prueba no desbloquea las copias. La baja no borra información. El acceso visitante se mantiene como está.
 
@@ -78,27 +78,27 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 
 ## Mapa de cambios
 
-| Archivo o recurso | Acción | Símbolos principales | Propósito |
-| --- | --- | --- | --- |
-| `functions/src/pruebaSuscripcion.ts`, `functions/src/index.ts` | Conservar en pausa | `iniciarPruebaUnica`, `iniciarPruebaSuscripcion` | No depender de funciones desplegadas para el modelo Spark. |
-| `functions/src/actualizacionCompra.ts` y servicios de Play | Revisar | estado público, reconciliación | Evitar que el código pausado sobrescriba permisos manuales; conservar integración. |
-| `firestore.rules` | Adaptar si procede | `usuarios/{uid}/suscripcion/estado` | Estado comercial solo editable por servidor o administración confiable. |
-| `src/dominio/suscripcion.ts` | Adaptar | `EstadoSuscripcion`, `AccesoSuscripcion`, `resolverAccesoSuscripcion` | Permisos independientes de salida y copias. |
-| `src/stores/suscripcion.ts`, `src/stores/autenticacion.ts` | Adaptar | `acceso`, `cargar`, `notificarCambio` | Propagar y actualizar permisos por cuenta. |
-| `src/servicios/suscripcion/servicioSuscripcion.ts`, `referenciaPersistente.ts`, `accesoSinConexion.ts` | Adaptar | respuesta, referencia y evaluación | Conservar permisos por usuario y proyecto sin conexión. |
-| `src/components/configuracion/PanelCopiasSeguridad.vue`, `src/servicios/respaldo/ServicioRespaldo.ts` | Adaptar | `comprobarAcceso`, `generarRespaldo`, `importarFaltantes` | Aplicar y explicar el permiso JSON al iniciar y confirmar cada operación. |
-| `src/composables/useAccesoSalida.ts`, `src/layouts/MainLayout.vue`, `src/components/suscripcion/PanelSuscripcion.vue` | Revisar y adaptar | permisos, aviso, publicidad | Integrar estados y soporte sin presentar compra Play activa. |
-| `tests/`, `README.md`, `Planes/PlanesFuturos/AcuerdosSuscripcion.md` | Adaptar | pruebas, documentación | Validar y documentar el comportamiento vigente. |
-| Registro privado fuera de Git | Crear tras definir ubicación | historial de gestión | Trazabilidad mínima de pagos confirmados y decisiones manuales. |
+| Archivo o recurso                                                                                                     | Acción                       | Símbolos principales                                                  | Propósito                                                                          |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `functions/src/pruebaSuscripcion.ts`, `functions/src/index.ts`                                                        | Conservar en pausa           | `iniciarPruebaUnica`, `iniciarPruebaSuscripcion`                      | No depender de funciones desplegadas para el modelo Spark.                         |
+| `functions/src/actualizacionCompra.ts` y servicios de Play                                                            | Revisar                      | estado público, reconciliación                                        | Evitar que el código pausado sobrescriba permisos manuales; conservar integración. |
+| `firestore.rules`                                                                                                     | Adaptar si procede           | `usuarios/{uid}/suscripcion/estado`                                   | Estado comercial solo editable por servidor o administración confiable.            |
+| `src/dominio/suscripcion.ts`                                                                                          | Adaptar                      | `EstadoSuscripcion`, `AccesoSuscripcion`, `resolverAccesoSuscripcion` | Permisos independientes de salida y copias.                                        |
+| `src/stores/suscripcion.ts`, `src/stores/autenticacion.ts`                                                            | Adaptar                      | `acceso`, `cargar`, `notificarCambio`                                 | Propagar y actualizar permisos por cuenta.                                         |
+| `src/servicios/suscripcion/servicioSuscripcion.ts`, `referenciaPersistente.ts`, `accesoSinConexion.ts`                | Adaptar                      | respuesta, referencia y evaluación                                    | Conservar permisos por usuario y proyecto sin conexión.                            |
+| `src/components/configuracion/PanelCopiasSeguridad.vue`, `src/servicios/respaldo/ServicioRespaldo.ts`                 | Adaptar                      | `comprobarAcceso`, `generarRespaldo`, `importarFaltantes`             | Aplicar y explicar el permiso JSON al iniciar y confirmar cada operación.          |
+| `src/composables/useAccesoSalida.ts`, `src/layouts/MainLayout.vue`, `src/components/suscripcion/PanelSuscripcion.vue` | Revisar y adaptar            | permisos, aviso, publicidad                                           | Integrar estados y soporte sin presentar compra Play activa.                       |
+| `tests/`, `README.md`, `Planes/PlanesFuturos/AcuerdosSuscripcion.md`                                                  | Adaptar                      | pruebas, documentación                                                | Validar y documentar el comportamiento vigente.                                    |
+| Registro privado fuera de Git                                                                                         | Crear tras definir ubicación | historial de gestión                                                  | Trazabilidad mínima de pagos confirmados y decisiones manuales.                    |
 
 ## FASE 1: Resolver decisiones y definir el modelo
 
 - [ ] Confirmar las decisiones pendientes con Leo; registrar las respuestas en este plan y actualizar los acuerdos vigentes sin eliminar el historial del plan pausado.
-- [ ] Antes de implementar o modificar Firebase, Codex debe verificar en Authentication las cuentas registradas de producción y pruebas por separado, usando la cuenta de desarrollo y confirmando cada proyecto. Comparar con la cuenta conocida de Pablo, las cuentas verificadas al elaborar el plan y las cuentas de prueba anotadas en `.credenciales-pruebas.local.md`; Leo confirmó que las cuentas verificadas hasta ahora son suyas salvo la de Pablo. Consultar ese archivo solo para esta comprobación y sin imprimir ni copiar contraseñas, credenciales o contenido sensible a comandos, registros, archivos versionados o chat.
+- [x] Antes de implementar o modificar Firebase, Codex debe verificar en Authentication las cuentas registradas de producción y pruebas por separado, usando la cuenta de desarrollo y confirmando cada proyecto. Comparar con la cuenta conocida de Pablo, las cuentas verificadas al elaborar el plan y las cuentas de prueba anotadas en `.credenciales-pruebas.local.md`; Leo confirmó que las cuentas verificadas hasta ahora son suyas salvo la de Pablo. Consultar ese archivo solo para esta comprobación y sin imprimir ni copiar contraseñas, credenciales o contenido sensible a comandos, registros, archivos versionados o chat.
   - Si aparece cualquier cuenta distinta o no identificada, avisar a Leo y pedirle que indique cómo tratarla antes de aplicar cambios que puedan afectar su acceso o datos. No borrar, deshabilitar ni modificar usuarios durante esta revisión.
-- [ ] Definir en `src/dominio/suscripcion.ts` un permiso explícito `puedeGestionarCopias` independiente de `puedeGenerarSalida`, calculado con estado confiable y el antecedente `pagoConfirmadoAlgunaVez`. La exención acordada concede ambos; `pendiente` no concede permisos no confirmados.
+- [x] Definir en `src/dominio/accesoManual.ts` un permiso explícito `puedeGestionarCopias` independiente de `puedeGenerarSalida`, calculado con estado confiable y el antecedente `pagoConfirmadoAlgunaVez`. La exención acordada concede ambos; `pendiente` no concede permisos no confirmados.
 - [ ] Especificar campos, tipos, valores iniciales y migración de documentos privados y públicos por UID, con escrituras transaccionales desde un entorno administrativo; los clientes no deben poder asignarse pagos, Pro ni exenciones. Diseñar para conservar exenciones y evitar cambios accidentales en cuentas existentes.
-- [ ] Definir transición explícita: confirmar primer pago activa Pro y fija `pagoConfirmadoAlgunaVez = true`; desactivar Pro conserva ese indicador; reactivar no reinicia prueba. La desactivación la solicita Leo, no Mercado Pago automáticamente.
+- [x] Definir transición explícita: confirmar primer pago activa Pro y fija `pagoConfirmadoAlgunaVez = true`; desactivar Pro conserva ese indicador; reactivar no reinicia prueba. La desactivación la solicita Leo, no Mercado Pago automáticamente.
 - [ ] Revisar casos de carrera, datos ausentes o corruptos, cambios de cuenta, fallos parciales y conflicto con reconciliación de Play. Acordar conducta segura sin borrar datos ni atribuir pagos sin evidencia.
 
 ## FASE 2: Preparar servidor y operación manual
@@ -138,7 +138,7 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 ### Interfaz y Android por Codex
 
 - [ ] Con datos sintéticos, verificar en web y teléfono la matriz, el aviso, las salidas y ambas acciones JSON; cubrir anchos de teléfono y escritorio, errores y reconexión. Usar las instalaciones y herramientas autorizadas sin afectar datos reales.
-- [ ] Antes de compilar o modificar código obtener la aprobación explícita requerida para la ejecución. Para instalar solo usar el dispositivo `f18c5937`, verificar su estado y el paquete `com.calculatupresupuesto.app`; no borrar datos ni reemplazar cuentas reales. Leo completa cualquier MFA o consentimiento.
+- [x] Antes de compilar o modificar código obtener la aprobación explícita requerida para la ejecución. Para instalar solo usar el dispositivo `f18c5937`, verificar su estado y el paquete `com.calculatupresupuesto.app`; no borrar datos ni reemplazar cuentas reales. Leo completa cualquier MFA o consentimiento.
 - [ ] Probar con reloj modificado, pérdida de red, reinicio y acceso recuperado; contrastar los resultados reales con los límites acordados. No afirmar validación real de pagos a partir de simulaciones.
 - [ ] Revisar diff y estado Git, actualizar documentación vigente y comunicar resultados, riesgos y pasos pendientes sin hacer commit ni push salvo solicitud.
 
@@ -152,4 +152,22 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 
 Fecha de creación: 1 de diciembre de 2026  
 Fecha de última actualización: 1 de diciembre de 2026  
-Estado: BORRADOR
+Estado: EN PROCESO
+
+## Avance de implementación
+
+- [x] Revisión en Authentication de ambos proyectos: las cuentas visibles coinciden con las confirmadas por Leo; no se modificaron usuarios ni proyectos.
+- [x] Modelo aislado de acceso manual con prueba, pago histórico, gracia y límite sin conexión; tres pruebas de dominio aprobadas.
+- [x] Reglas para inicio inmutable con hora de servidor y protección del estado comercial: 26 pruebas aprobadas en el emulador. Las reglas se validaron con el MCP y se desplegaron únicamente al proyecto de pruebas; producción no se modificó.
+- [x] Pruebas aisladas del acceso manual y de la conservación de la referencia web para la misma cuenta; compilación TypeScript del proyecto y de `functions/` aprobadas.
+- [x] El servicio de copias rechaza la exportación antes de leer datos si la cuenta no tiene permiso; prueba aislada aprobada. La interfaz revalida el permiso al solicitar o confirmar una operación.
+- [x] Preparado el procedimiento administrativo con vista previa, fechas del servidor y verificación de la exención anterior. Validado en emuladores; con el proyecto Firebase real de pruebas sigue pendiente porque no hay credenciales de aplicación predeterminadas configuradas en esta PC.
+- [x] La prueba integrada con emuladores de Authentication y Firestore verificó el registro de prueba antes de verificar el correo, la lectura del estado de pago y la gestión manual de activación, gracia, reactivación y migración de exención.
+- [x] En el POCO, una vista ficticia comprobó el bloqueo de copia en prueba, el aviso de soporte al perder Pro, el selector para guardar JSON y el selector de importación tras un pago anterior. También se comprobó el puente del reloj nativo. No equivalen a una prueba completa con cuentas reales.
+- [x] El store Android se probó con reloj y almacenamiento simulados para el límite de cinco días, reinicio y cambio de cuenta, conservando el permiso de copias solo para la cuenta correcta.
+- [x] En Firebase Spark de pruebas se creó un documento comercial sintético con el MCP, se actualizó una gracia usando tiempo del servidor y precondición de versión, se comprobó el pago conservado y se eliminó el documento; se verificó su ausencia. No se modificaron cuentas.
+- [x] En la vista aislada de Android se corrigió y volvió a comprobar la desaparición del aviso de bloqueo anterior cuando se habilitan las copias.
+- [ ] Validar el recorrido completo autenticado con Firebase real de pruebas y la migración de exenciones antes de activar el indicador de acceso manual. La herramienta administrativa CLI necesita credenciales de aplicación no configuradas; la operación sintética por MCP sí se comprobó.
+- [ ] Comprobar en un dispositivo real el ciclo de desconexión, reconexión, reloj y reinicio; las pruebas actuales del límite de cinco días usan tiempo simulado.
+- [ ] Antes de generar una APK para distribución, regenerar los recursos Android para el entorno correcto: la APK de depuración instalada en el POCO usa Firebase y publicidad de pruebas.
+- [ ] Completar la integración, las pruebas del flujo real y la documentación operativa antes de activar el acceso manual.

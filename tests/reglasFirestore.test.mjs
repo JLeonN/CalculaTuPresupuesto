@@ -6,7 +6,15 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  runTransaction,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
 
 let entorno;
 
@@ -118,7 +126,9 @@ test('solo el dueño verificado lee el estado y ningún cliente modifica permiso
   });
   const dueno = entorno.authenticatedContext('cuenta-a', { email_verified: true }).firestore();
   const otra = entorno.authenticatedContext('cuenta-b', { email_verified: true }).firestore();
-  const sinVerificar = entorno.authenticatedContext('cuenta-a', { email_verified: false }).firestore();
+  const sinVerificar = entorno
+    .authenticatedContext('cuenta-a', { email_verified: false })
+    .firestore();
   await assertSucceeds(getDoc(doc(dueno, ruta)));
   await assertFails(getDoc(doc(otra, ruta)));
   await assertFails(getDoc(doc(sinVerificar, ruta)));
@@ -130,4 +140,40 @@ test('solo el dueño verificado lee el estado y ningún cliente modifica permiso
   await assertFails(getDoc(doc(dueno, 'reembolsosPendientes/token-sintetico')));
   await assertFails(setDoc(doc(dueno, 'reembolsosPendientes/token-sintetico'), { ordenes: [] }));
   await assertFails(setDoc(doc(dueno, 'configuracionSuscripcion/activacion'), { fecha: 0 }));
+});
+
+test('la prueba manual solo se inicia una vez con fecha del servidor y sin alterar pagos', async () => {
+  const sinVerificar = entorno
+    .authenticatedContext('manual-a', { email_verified: false })
+    .firestore();
+  const dueno = entorno.authenticatedContext('manual-a', { email_verified: true }).firestore();
+  const otra = entorno.authenticatedContext('manual-b', { email_verified: true }).firestore();
+  const prueba = 'usuarios/manual-a/accesoManual/prueba';
+  const comercial = 'usuarios/manual-a/accesoManual/comercial';
+  const reloj = 'usuarios/manual-a/accesoManual/reloj';
+  await assertFails(setDoc(doc(otra, prueba), { inicio: serverTimestamp() }));
+  await assertFails(setDoc(doc(sinVerificar, prueba), { inicio: Timestamp.fromMillis(1) }));
+  await assertSucceeds(setDoc(doc(sinVerificar, prueba), { inicio: serverTimestamp() }));
+  await assertFails(setDoc(doc(dueno, prueba), { inicio: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(dueno, prueba)));
+  await assertFails(setDoc(doc(dueno, comercial), { proActivo: true }));
+  await assertFails(setDoc(doc(sinVerificar, reloj), { hora: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(dueno, reloj), { hora: serverTimestamp() }));
+  await assertFails(setDoc(doc(dueno, reloj), { hora: Timestamp.fromMillis(1) }));
+});
+
+test('dos inicios simultáneos conservan una única fecha de prueba', async () => {
+  const cuenta = entorno
+    .authenticatedContext('manual-concurrente', { email_verified: false })
+    .firestore();
+  const referencia = doc(cuenta, 'usuarios/manual-concurrente/accesoManual/prueba');
+  const iniciar = () =>
+    runTransaction(cuenta, async (transaccion) => {
+      const anterior = await transaccion.get(referencia);
+      if (!anterior.exists()) transaccion.set(referencia, { inicio: serverTimestamp() });
+    });
+  await Promise.all([iniciar(), iniciar()]);
+  const primera = (await getDoc(referencia)).data().inicio.toMillis();
+  await iniciar();
+  assert.equal((await getDoc(referencia)).data().inicio.toMillis(), primera);
 });

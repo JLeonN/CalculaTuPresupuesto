@@ -2,6 +2,8 @@ import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { useAutenticacionStore } from '@/stores/autenticacion';
 import { useSuscripcionStore } from '@/stores/suscripcion';
+import { useAccesoManualStore } from '@/stores/accesoManual';
+import { ACCESO_MANUAL_HABILITADO } from '@/configuracion/configuracionSuscripcion';
 
 export function useAccesoSalida() {
   const autenticacion = useAutenticacionStore();
@@ -11,6 +13,18 @@ export function useAccesoSalida() {
   function solicitarAccesoSalida(): void {
     if (!autenticacion.estaAutenticado) {
       autenticacion.solicitarInicioSesion();
+      return;
+    }
+    if (ACCESO_MANUAL_HABILITADO) {
+      const accesoManual = useAccesoManualStore();
+      $q.notify({
+        message:
+          !accesoManual.disponible || accesoManual.acceso?.necesitaConexion
+            ? 'Conectate a internet para verificar tu acceso.'
+            : 'Para recuperar las funciones Pro, contactá con soporte.',
+        position: 'top',
+        classes: 'notificacion-error',
+      });
       return;
     }
     if (

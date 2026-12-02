@@ -8,9 +8,15 @@ import { useMaterialesStore } from './materiales';
 import { usePresupuestosStore } from './presupuestos';
 import { useConfiguracionStore } from './configuracion';
 import { defineStore } from 'pinia';
-import { SUSCRIPCION_HABILITADA } from '@/configuracion/configuracionSuscripcion';
+import {
+  ACCESO_MANUAL_HABILITADO,
+  SUSCRIPCION_HABILITADA,
+} from '@/configuracion/configuracionSuscripcion';
 import { useSuscripcionStore } from './suscripcion';
+import { useAccesoManualStore } from './accesoManual';
 import { observarEstadoSuscripcion } from '@/servicios/suscripcion/servicioSuscripcion';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { obtenerFirebase } from '@/configuracion/firebase';
 
 const servicioAutenticacion = crearServicioAutenticacion();
 
@@ -22,25 +28,35 @@ export const useAutenticacionStore = defineStore('autenticacion', () => {
   const modalInicioSesionVisible = ref(false);
   const estaAutenticado = computed(() => usuario.value !== null);
   const suscripcionStore = useSuscripcionStore();
+  const accesoManualStore = useAccesoManualStore();
   const puedeGenerarSalidaPresupuesto = computed(() =>
-    SUSCRIPCION_HABILITADA
-      ? estaAutenticado.value && suscripcionStore.acceso.puedeGenerarSalida
-      : estaAutenticado.value,
+    ACCESO_MANUAL_HABILITADO
+      ? estaAutenticado.value && accesoManualStore.acceso?.puedeGenerarSalida === true
+      : SUSCRIPCION_HABILITADA
+        ? estaAutenticado.value && suscripcionStore.acceso.puedeGenerarSalida
+        : estaAutenticado.value,
   );
   const mostrarMarcaPresupuesto = computed(() =>
-    SUSCRIPCION_HABILITADA
-      ? !estaAutenticado.value || suscripcionStore.acceso.mostrarMarca
-      : !estaAutenticado.value,
+    ACCESO_MANUAL_HABILITADO
+      ? !estaAutenticado.value || accesoManualStore.acceso?.mostrarMarca !== false
+      : SUSCRIPCION_HABILITADA
+        ? !estaAutenticado.value || suscripcionStore.acceso.mostrarMarca
+        : !estaAutenticado.value,
   );
   const mostrarPublicidad = computed(() =>
-    SUSCRIPCION_HABILITADA
-      ? inicializada.value && (!estaAutenticado.value || suscripcionStore.acceso.mostrarPublicidad)
-      : !estaAutenticado.value,
+    ACCESO_MANUAL_HABILITADO
+      ? inicializada.value &&
+        (!estaAutenticado.value || accesoManualStore.acceso?.mostrarPublicidad === true)
+      : SUSCRIPCION_HABILITADA
+        ? inicializada.value &&
+          (!estaAutenticado.value || suscripcionStore.acceso.mostrarPublicidad)
+        : !estaAutenticado.value,
   );
   const firebaseActivo = estaFirebaseConfigurado();
   let promesaInicializacion: Promise<void> | null = null;
   let dejarDeObservar: (() => void) | null = null;
   let dejarDeObservarSuscripcion: (() => void) | null = null;
+  let dejarDeObservarAccesoManual: (() => void) | null = null;
 
   function actualizarUsuario(usuarioNuevo: UsuarioAutenticado | null): void {
     const idAnterior = usuario.value?.id ?? null;
@@ -48,7 +64,10 @@ export const useAutenticacionStore = defineStore('autenticacion', () => {
     if (idAnterior !== idNuevo) {
       dejarDeObservarSuscripcion?.();
       dejarDeObservarSuscripcion = null;
+      dejarDeObservarAccesoManual?.();
+      dejarDeObservarAccesoManual = null;
       suscripcionStore.limpiar();
+      accesoManualStore.limpiar();
       usuario.value = null;
       useClientesStore().invalidarDatos();
       useMaterialesStore().invalidarDatos();
@@ -57,6 +76,16 @@ export const useAutenticacionStore = defineStore('autenticacion', () => {
     }
     usuario.value = usuarioNuevo;
     if (idAnterior !== idNuevo) {
+      if (ACCESO_MANUAL_HABILITADO && idNuevo) {
+        void accesoManualStore.cargar(idNuevo);
+        dejarDeObservarAccesoManual = onSnapshot(
+          doc(obtenerFirebase().baseDatos, 'usuarios', idNuevo, 'accesoManual', 'comercial'),
+          (instantanea) => {
+            if (instantanea.metadata.fromCache) return;
+            if (usuario.value?.id === idNuevo) void accesoManualStore.cargar(idNuevo);
+          },
+        );
+      }
       if (SUSCRIPCION_HABILITADA && idNuevo) {
         void suscripcionStore.cargar(idNuevo);
         dejarDeObservarSuscripcion = observarEstadoSuscripcion(

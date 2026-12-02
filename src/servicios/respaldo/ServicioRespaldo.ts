@@ -15,6 +15,8 @@ import { crearRepositorioPresupuestos } from '@/repositorios/presupuestos/crearR
 import type { RepositorioConfiguracion } from '@/repositorios/configuracion/RepositorioConfiguracion';
 import { crearRepositorioConfiguracion } from '@/repositorios/configuracion/crearRepositorioConfiguracion';
 import { estaFirebaseConfigurado, obtenerFirebase } from '@/configuracion/firebase';
+import { ACCESO_MANUAL_HABILITADO } from '@/configuracion/configuracionSuscripcion';
+import { useAccesoManualStore } from '@/stores/accesoManual';
 
 export class ErrorResumenImportacionCambiado extends Error {
   constructor(readonly resumenActual: ResumenImportacion) {
@@ -138,6 +140,8 @@ function obtenerCuentaActual(): string {
 }
 
 function exigirCuentaVigente(cuenta: string): void {
+  if (ACCESO_MANUAL_HABILITADO && !useAccesoManualStore().acceso?.puedeGestionarCopias)
+    throw new Error('Las copias de seguridad se habilitan después del primer pago confirmado.');
   if (obtenerCuentaActual() !== cuenta) {
     throw new Error('La sesión cambió durante la operación. Volvé a empezar con la cuenta actual.');
   }
@@ -153,6 +157,8 @@ export function crearServicioRespaldo(): ServicioRespaldo {
 }
 
 function exigirAcceso(permitirAcceso: boolean): void {
+  if (ACCESO_MANUAL_HABILITADO && !useAccesoManualStore().acceso?.puedeGestionarCopias)
+    throw new Error('Las copias de seguridad se habilitan después del primer pago confirmado.');
   if (
     !permitirAcceso ||
     (estaFirebaseConfigurado() && !obtenerFirebase().autenticacion.currentUser)
