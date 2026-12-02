@@ -20,6 +20,10 @@ import {
 import { useSuscripcionStore } from '@/stores/suscripcion';
 import { useAccesoManualStore } from '@/stores/accesoManual';
 import { crearReintentoConexion } from '@/servicios/suscripcion/reintentoConexion';
+import {
+  NUMERO_WHATSAPP_SOPORTE,
+  obtenerEnlaceSoporteWhatsapp,
+} from '@/configuracion/configuracionSoporte';
 
 const ruta = useRoute();
 const autenticacionStore = useAutenticacionStore();
@@ -28,6 +32,7 @@ const suscripcionStore = useSuscripcionStore();
 const accesoManualStore = useAccesoManualStore();
 const avisoAccesoManualVisible = ref(false);
 const avisoAccesoManualConexion = ref(false);
+const enlaceSoporte = obtenerEnlaceSoporteWhatsapp(NUMERO_WHATSAPP_SOPORTE);
 let avisoMostradoPara = '';
 const { nombreEmpresaVisible, logoVisible, textoAlternativoLogo, sincronizarFavicon } =
   useIdentidadAplicacion();
@@ -213,6 +218,15 @@ function estaActivo(elemento: ElementoNavegacion): boolean {
           </p>
         </q-card-section>
         <q-card-actions align="right">
+          <q-btn
+            v-if="!avisoAccesoManualConexion && enlaceSoporte"
+            flat
+            no-caps
+            label="Contactar por WhatsApp"
+            :href="enlaceSoporte"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
           <q-btn flat no-caps label="Entendido" @click="avisoAccesoManualVisible = false" />
         </q-card-actions>
       </q-card>

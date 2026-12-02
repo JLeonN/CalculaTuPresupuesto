@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
 
 const modulos = {
+  '@/configuracion/configuracionSoporte': `export const NUMERO_WHATSAPP_SOPORTE = '+59891234567'; export function obtenerEnlaceSoporteWhatsapp(numero) { return numero ? 'https://wa.me/59891234567?text=consulta' : null; }`,
   '@/configuracion/configuracionSuscripcion':
     'export const SUSCRIPCION_HABILITADA = false; export const ACCESO_MANUAL_HABILITADO = true;',
   '@/configuracion/firebase': `export const estaFirebaseConfigurado = () => false; export const obtenerFirebase = () => { throw new Error('Firebase bloqueado en esta vista'); };`,

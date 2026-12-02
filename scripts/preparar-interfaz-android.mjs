@@ -8,6 +8,7 @@ const salida = fileURLToPath(
   new URL('../src-capacitor/android/app/src/debug/assets/public/ch-interfaz/', import.meta.url),
 );
 const modulos = {
+  '@/configuracion/configuracionSoporte': `export const NUMERO_WHATSAPP_SOPORTE = '+59891234567'; export function obtenerEnlaceSoporteWhatsapp(numero) { return numero ? 'https://wa.me/59891234567?text=consulta' : null; }`,
   '@/configuracion/firebase': `export const estaFirebaseConfigurado = () => false;
     export const obtenerFirebase = () => ({ aplicacion: { options: { projectId: 'proyecto-ficticio' } } });`,
   '@/configuracion/configuracionSuscripcion': `export const SUSCRIPCION_HABILITADA = true; export const ACCESO_MANUAL_HABILITADO = false;`,

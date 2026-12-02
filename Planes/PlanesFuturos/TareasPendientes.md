@@ -16,4 +16,5 @@ Las tareas más difíciles siempre van arriba.
 
 ### Dificultad 3/10
 
+- **Completar contacto por WhatsApp:** El botón está preparado y el número se configura en un solo lugar. El enlace directo con un número temporal de Leo abrió su conversación en WhatsApp Web sin enviar mensajes. En el POCO WhatsApp quedó buscando el destino. Cuando Leo tenga el chip, configurar el número definitivo y verificar el recorrido desde la app sin enviar mensajes automáticamente.
 - **Comprobar el aviso de sincronización:** Modificar un dato de prueba sin Wi-Fi, volver a conectar el teléfono y verificar si aparece el aviso de que los cambios se sincronizaron.

@@ -4,6 +4,10 @@ import { useAutenticacionStore } from '@/stores/autenticacion';
 import { useSuscripcionStore } from '@/stores/suscripcion';
 import { useAccesoManualStore } from '@/stores/accesoManual';
 import { ACCESO_MANUAL_HABILITADO } from '@/configuracion/configuracionSuscripcion';
+import {
+  NUMERO_WHATSAPP_SOPORTE,
+  obtenerEnlaceSoporteWhatsapp,
+} from '@/configuracion/configuracionSoporte';
 
 export function useAccesoSalida() {
   const autenticacion = useAutenticacionStore();
@@ -17,13 +21,26 @@ export function useAccesoSalida() {
     }
     if (ACCESO_MANUAL_HABILITADO) {
       const accesoManual = useAccesoManualStore();
+      const necesitaConexion = !accesoManual.disponible || accesoManual.acceso?.necesitaConexion;
+      const enlaceSoporte = obtenerEnlaceSoporteWhatsapp(NUMERO_WHATSAPP_SOPORTE);
       $q.notify({
-        message:
-          !accesoManual.disponible || accesoManual.acceso?.necesitaConexion
-            ? 'Conectate a internet para verificar tu acceso.'
-            : 'Para recuperar las funciones Pro, contactá con soporte.',
+        message: necesitaConexion
+          ? 'Conectate a internet para verificar tu acceso.'
+          : 'Para recuperar las funciones Pro, contactá con soporte.',
         position: 'top',
         classes: 'notificacion-error',
+        ...(!necesitaConexion && enlaceSoporte
+          ? {
+              actions: [
+                {
+                  label: 'WhatsApp',
+                  handler: () => {
+                    window.open(enlaceSoporte, '_blank', 'noopener,noreferrer');
+                  },
+                },
+              ],
+            }
+          : {}),
       });
       return;
     }
