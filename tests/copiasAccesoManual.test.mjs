@@ -6,6 +6,7 @@ import { createServer } from 'vite';
 let servidor;
 let ServicioRespaldo;
 let simulado;
+let firebaseSimulado;
 
 before(async () => {
   const modulos = {
@@ -27,7 +28,7 @@ before(async () => {
           if (id === '\0config-copia-manual')
             return 'export const ACCESO_MANUAL_HABILITADO = true;';
           if (id === '\0firebase-copia-manual')
-            return "export const estaFirebaseConfigurado = () => true; export const obtenerFirebase = () => ({ autenticacion: { currentUser: { uid: 'sintetico' } } });";
+            return "let uid = 'sintetico'; export const cambiarCuenta = valor => { uid = valor; }; export const estaFirebaseConfigurado = () => true; export const obtenerFirebase = () => ({ autenticacion: { currentUser: { uid } } });";
           if (id === '\0estado-copia-manual')
             return `
           let permitido = false;
@@ -52,6 +53,7 @@ before(async () => {
     '/src/servicios/respaldo/ServicioRespaldo.ts',
   ));
   simulado = await servidor.ssrLoadModule('\0estado-copia-manual');
+  firebaseSimulado = await servidor.ssrLoadModule('\0firebase-copia-manual');
 });
 
 after(async () => {
@@ -77,4 +79,66 @@ test('el servicio bloquea la copia antes de leer datos si no consta un pago', as
   const copia = await servicio.generarRespaldo(true);
   assert.equal(copia.datos.clientes.length, 0);
   assert.equal(lecturas, 3);
+});
+
+test('interrumpe la copia si se retira el permiso durante la lectura', async () => {
+  let lecturas = 0;
+  const repositorio = {
+    obtenerTodos: async () => {
+      lecturas += 1;
+      simulado.establecerPermiso(false);
+      return [];
+    },
+  };
+  const configuracion = { obtenerGuardada: async () => null };
+  const servicio = new ServicioRespaldo(repositorio, repositorio, repositorio, configuracion);
+  simulado.establecerPermiso(true);
+  await assert.rejects(servicio.generarRespaldo(true), /primer pago/);
+  assert.equal(lecturas, 1);
+});
+
+test('interrumpe la copia si cambia la cuenta durante la lectura', async () => {
+  let lecturas = 0;
+  const repositorio = {
+    obtenerTodos: async () => {
+      lecturas += 1;
+      firebaseSimulado.cambiarCuenta('otra-cuenta');
+      return [];
+    },
+  };
+  const configuracion = { obtenerGuardada: async () => null };
+  const servicio = new ServicioRespaldo(repositorio, repositorio, repositorio, configuracion);
+  simulado.establecerPermiso(true);
+  firebaseSimulado.cambiarCuenta('sintetico');
+  await assert.rejects(servicio.generarRespaldo(true), /sesión cambió/);
+  assert.equal(lecturas, 1);
+});
+
+test('detiene la importación si el permiso se pierde entre grupos', async () => {
+  firebaseSimulado.cambiarCuenta('sintetico');
+  simulado.establecerPermiso(true);
+  let escriturasPosteriores = 0;
+  const clientes = {
+    obtenerTodos: async () => [],
+    agregarFaltantes: async () => {
+      simulado.establecerPermiso(false);
+      return 0;
+    },
+  };
+  const otros = {
+    obtenerTodos: async () => [],
+    agregarFaltantes: async () => {
+      escriturasPosteriores += 1;
+      return 0;
+    },
+  };
+  const configuracion = { obtenerGuardada: async () => null };
+  const servicio = new ServicioRespaldo(clientes, otros, otros, configuracion);
+  const copia = await servicio.generarRespaldo(true);
+  const vista = await servicio.previsualizarImportacion(JSON.stringify(copia), true);
+  await assert.rejects(servicio.importarFaltantes(vista.respaldo, vista.resumen, true), {
+    name: 'Error',
+    message: /importación se interrumpió/,
+  });
+  assert.equal(escriturasPosteriores, 0);
 });

@@ -7,6 +7,19 @@ const PROYECTOS_PERMITIDOS = new Set([
   'calculatupresupuesto-prod',
 ]);
 const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
+
+function validarEstado(datos: FirebaseFirestore.DocumentData | undefined): void {
+  if (
+    datos &&
+    (typeof datos.exento !== 'boolean' ||
+      typeof datos.proActivo !== 'boolean' ||
+      typeof datos.pagoConfirmadoAlgunaVez !== 'boolean' ||
+      !(datos.finGracia === null || datos.finGracia instanceof Timestamp))
+  ) {
+    throw new Error('Estado anterior inválido; revisar sin sobrescribir.');
+  }
+}
+
 async function administrarAccesoManual(): Promise<void> {
   const [proyecto, uid, accion, confirmar] = process.argv.slice(2);
   const esEmulador =
@@ -33,15 +46,7 @@ async function administrarAccesoManual(): Promise<void> {
   const comercial = base.doc(`usuarios/${uid}/accesoManual/comercial`);
   const anterior = await comercial.get();
   const datos = anterior.data();
-  if (
-    datos &&
-    (typeof datos.exento !== 'boolean' ||
-      typeof datos.proActivo !== 'boolean' ||
-      typeof datos.pagoConfirmadoAlgunaVez !== 'boolean' ||
-      !(datos.finGracia === null || datos.finGracia instanceof Timestamp))
-  ) {
-    throw new Error('Estado anterior inválido; revisar sin sobrescribir.');
-  }
+  validarEstado(datos);
   if (datos?.exento === true) throw new Error('La cuenta ya es exenta; no se modificará.');
   if (accion === 'migrar-exencion') {
     const anteriorExento = await base.doc(`suscripcionesPrivadas/${uid}`).get();
@@ -52,7 +57,28 @@ async function administrarAccesoManual(): Promise<void> {
     throw new Error('No consta un pago confirmado para esta cuenta.');
 
   console.log(`Proyecto: ${proyecto}. Acción: ${accion}. Cuenta encontrada: sí.`);
+  console.log(
+    `Estado anterior: ${JSON.stringify(
+      datos
+        ? {
+            pagoConfirmadoAlgunaVez: datos.pagoConfirmadoAlgunaVez,
+            proActivo: datos.proActivo,
+            exento: datos.exento,
+            finGracia: datos.finGracia?.toDate().toISOString() ?? null,
+          }
+        : null,
+    )}`,
+  );
   if (confirmar !== '--confirmar') {
+    console.log(
+      `Cambio previsto: ${
+        accion === 'activar'
+          ? 'activar Pro y conservar el pago confirmado'
+          : accion === 'iniciar-gracia'
+            ? 'iniciar tres días de gracia y conservar el pago confirmado'
+            : 'conservar la exención y el historial de pago'
+      }.`,
+    );
     console.log('Vista previa: no se modificaron datos.');
   } else {
     // El documento efímero proporciona una hora confirmada por Firestore, no por el reloj local.
@@ -64,6 +90,12 @@ async function administrarAccesoManual(): Promise<void> {
         throw new Error('No se pudo confirmar la hora del servidor.');
       await base.runTransaction(async (tx) => {
         const actual = (await tx.get(comercial)).data();
+        validarEstado(actual);
+        if (accion === 'migrar-exencion') {
+          const exencion = await tx.get(base.doc(`suscripcionesPrivadas/${uid}`));
+          if (exencion.get('exento') !== true)
+            throw new Error('La exención anterior cambió; operación cancelada.');
+        }
         if (actual?.exento === true)
           throw new Error('La cuenta pasó a exenta; operación cancelada.');
         if (accion === 'iniciar-gracia' && actual?.pagoConfirmadoAlgunaVez !== true)
@@ -90,6 +122,16 @@ async function administrarAccesoManual(): Promise<void> {
         );
       });
       console.log('Estado comercial actualizado.');
+      const resultado = (await comercial.get()).data();
+      validarEstado(resultado);
+      console.log(
+        `Estado posterior: ${JSON.stringify({
+          pagoConfirmadoAlgunaVez: resultado?.pagoConfirmadoAlgunaVez,
+          proActivo: resultado?.proActivo,
+          exento: resultado?.exento,
+          finGracia: resultado?.finGracia?.toDate().toISOString() ?? null,
+        })}`,
+      );
     } finally {
       await referenciaHora.delete();
     }

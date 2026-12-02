@@ -2,7 +2,7 @@
 
 ## Descripción del plan
 
-Preparar el registro público con siete días de prueba desde el registro y funciones Pro al verificar el correo, cobros gestionados por Leo fuera de la app y gestión manual de permisos por Codex a pedido de Leo. La integración de Google Play queda en pausa y se conserva. Este documento es un borrador: su creación no autoriza implementar, desplegar ni publicar.
+Preparar el registro público con siete días de prueba desde el registro y funciones Pro al verificar el correo, cobros gestionados por Leo fuera de la app y gestión manual de permisos por Codex a pedido de Leo. La integración de Google Play queda en pausa y se conserva. Leo autorizó implementar y probar este plan. No autorizó desplegar a producción ni publicar.
 
 ## Objetivo principal
 
@@ -69,7 +69,7 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 - Al aviso de Leo, el procedimiento administrativo establece inicio y fin de gracia de tres días en el estado protegido. La app compara el fin con la referencia de tiempo; no se necesita una tarea programada para cambiar el documento en el instante de vencimiento. Si el dispositivo está desconectado antes de recibir el cambio, no puede conocer la baja: se exige reconexión tras cinco días desde la última verificación confiable.
 - Google puede devolver el correo como verificado según proveedor; comprobar `emailVerified` y el token, no asumirlo solo por pulsar el botón Google. En el registro con correo, iniciar la referencia mientras existe sesión antes del cierre actual; si falla, no borrar ni recrear automáticamente la cuenta ni prolongar la prueba.
 - El cliente construye y comparte archivos localmente y los datos de la cuenta ya son legibles por su propietario. Las restricciones de UI y servicio protegen el flujo habitual, no garantizan impedir extracción o envío mediante modificaciones del cliente. No restringir la lectura general de Firestore tras la baja, pues eso impediría conservar y utilizar los datos y copias acordadas.
-- Estas son propuestas técnicas basadas en documentación y revisión de código; no se han implementado ni probado. Los detalles de reglas, recuperación de alta interrumpida, reloj y concurrencia son condiciones de aceptación obligatorias, no resultados ya confirmados.
+- Estas decisiones se registraron antes de la implementación; los resultados posteriores figuran en las fases y en el avance. Los detalles de reglas, recuperación de alta interrumpida, reloj y concurrencia son condiciones de aceptación obligatorias, no resultados ya confirmados.
 
 ### Comprobación de la base existente: 1 de diciembre de 2026
 
@@ -93,43 +93,43 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 
 ## FASE 1: Resolver decisiones y definir el modelo
 
-- [ ] Confirmar las decisiones pendientes con Leo; registrar las respuestas en este plan y actualizar los acuerdos vigentes sin eliminar el historial del plan pausado.
+- [x] Registrar las decisiones de Leo y actualizar los acuerdos sin eliminar el historial del plan pausado. El contacto de soporte y la ubicación del registro privado quedan diferidos por decisión de Leo.
 - [x] Antes de implementar o modificar Firebase, Codex debe verificar en Authentication las cuentas registradas de producción y pruebas por separado, usando la cuenta de desarrollo y confirmando cada proyecto. Comparar con la cuenta conocida de Pablo, las cuentas verificadas al elaborar el plan y las cuentas de prueba anotadas en `.credenciales-pruebas.local.md`; Leo confirmó que las cuentas verificadas hasta ahora son suyas salvo la de Pablo. Consultar ese archivo solo para esta comprobación y sin imprimir ni copiar contraseñas, credenciales o contenido sensible a comandos, registros, archivos versionados o chat.
   - Si aparece cualquier cuenta distinta o no identificada, avisar a Leo y pedirle que indique cómo tratarla antes de aplicar cambios que puedan afectar su acceso o datos. No borrar, deshabilitar ni modificar usuarios durante esta revisión.
 - [x] Definir en `src/dominio/accesoManual.ts` un permiso explícito `puedeGestionarCopias` independiente de `puedeGenerarSalida`, calculado con estado confiable y el antecedente `pagoConfirmadoAlgunaVez`. La exención acordada concede ambos; `pendiente` no concede permisos no confirmados.
-- [ ] Especificar campos, tipos, valores iniciales y migración de documentos privados y públicos por UID, con escrituras transaccionales desde un entorno administrativo; los clientes no deben poder asignarse pagos, Pro ni exenciones. Diseñar para conservar exenciones y evitar cambios accidentales en cuentas existentes.
+- [x] Especificar campos, tipos, valores iniciales y migración de documentos por UID, con escrituras transaccionales desde un entorno administrativo; los clientes no deben poder asignarse pagos, Pro ni exenciones. Diseñar para conservar exenciones y evitar cambios accidentales en cuentas existentes. La migración de producción sigue pendiente de su despliegue autorizado.
 - [x] Definir transición explícita: confirmar primer pago activa Pro y fija `pagoConfirmadoAlgunaVez = true`; desactivar Pro conserva ese indicador; reactivar no reinicia prueba. La desactivación la solicita Leo, no Mercado Pago automáticamente.
-- [ ] Revisar casos de carrera, datos ausentes o corruptos, cambios de cuenta, fallos parciales y conflicto con reconciliación de Play. Acordar conducta segura sin borrar datos ni atribuir pagos sin evidencia.
+- [x] Revisar casos de carrera, datos ausentes o corruptos, cambios de cuenta, fallos parciales y conflicto con reconciliación de Play. Aplicar conducta segura sin borrar datos ni atribuir pagos sin evidencia.
 
 ## FASE 2: Preparar servidor y operación manual
 
-- [ ] Implementar el diseño Spark después de validar la inicialización y el alta interrumpida; intentar iniciar los siete días inmediatamente al registrarse y sujetar Pro a correo verificado. Aceptar la extensión causada por inicialización tardía, sin confiar en fechas suministradas por el cliente. Conservar `iniciarPruebaUnica` en pausa.
-- [ ] Adaptar el contrato y documento público de estado para entregar `pagoConfirmadoAlgunaVez`, estado manual y gracia, sin exponer información sensible. Ajustar `firestore.rules` para que el cliente solo lea su estado y no pueda editarlo. No depender de una función invocable desplegada que requiera Blaze.
-- [ ] Diseñar operación administrativa ejecutable por Codex que identifique proyecto y UID de forma inequívoca, muestre antes y después sin secretos, conserve pagos anteriores y permita alta o baja idempotente. Nunca utilizar correos o datos reales de clientes en archivos versionados. No ejecutar operaciones reales sin solicitud específica de Leo.
-- [ ] Aislar la reconciliación Play y toda actualización de suscripciones que pueda sustituir el estado manual; no borrar la integración en pausa ni activar compras. Mantener Spark, sin solicitar cambios de facturación.
-- [ ] Definir la operación administrativa que, al aviso de Leo, registre el inicio y fin de los tres días de gracia en una fuente confiable; comprobar que el vencimiento quite Pro sin exigir que Leo vuelva a avisar y conserve el permiso de copias. Si Spark no permite garantizarlo, detener esa parte y explicar la limitación.
-- [ ] Preparar el registro privado acordado, ignorado por Git y separado del código; anotar solo datos mínimos, fechas, estado y decisiones informadas por Leo. No guardar contraseñas, tokens ni datos sensibles de pago; no consultar o registrar pagos de forma automática.
+- [x] Implementar el diseño Spark después de validar la inicialización y el alta interrumpida; intentar iniciar los siete días inmediatamente al registrarse y sujetar Pro a correo verificado. Aceptar la extensión causada por inicialización tardía, sin confiar en fechas suministradas por el cliente. Conservar `iniciarPruebaUnica` en pausa.
+- [x] Adaptar el contrato y documento público de estado para entregar `pagoConfirmadoAlgunaVez`, estado manual y gracia, sin exponer información sensible. Ajustar `firestore.rules` para que el cliente solo lea su estado y no pueda editarlo. No depender de una función invocable desplegada que requiera Blaze.
+- [x] Diseñar operación administrativa ejecutable por Codex que identifique proyecto y UID de forma inequívoca, muestre antes y después sin secretos, conserve pagos anteriores y permita alta o baja segura sin reiniciar una gracia existente. Nunca utilizar correos o datos reales de clientes en archivos versionados. No ejecutar operaciones reales sin solicitud específica de Leo.
+- [x] Aislar la reconciliación Play y toda actualización de suscripciones que pueda sustituir el estado manual; no borrar la integración en pausa ni activar compras. Mantener Spark, sin solicitar cambios de facturación.
+- [x] Definir la operación administrativa que, al aviso de Leo, registre el inicio y fin de los tres días de gracia en una fuente confiable; comprobar que el vencimiento quite Pro sin exigir que Leo vuelva a avisar y conserve el permiso de copias. Si Spark no permite garantizarlo, detener esa parte y explicar la limitación.
+- [x] Preparar la estructura del registro privado: identificador del cliente y UID, proyecto, contacto mínimo, fecha y resultado de cada aviso de pago, período de gracia y fecha de cada decisión de Leo. Guardar el registro separado del código y fuera de Git; no incluir contraseñas, tokens ni datos sensibles de pago. Leo elegirá la ubicación y el formato al llegar el primer cliente, por lo que todavía no se crea el archivo con datos.
 
 ## FASE 3: Integrar permisos e interfaz
 
-- [ ] Adaptar `resolverAccesoSuscripcion`, `useSuscripcionStore` y `useAutenticacionStore` para la matriz de estados, observación del documento y limpieza al cambiar UID; no usar únicamente `estaAutenticado` como autorización de funciones Pro o copias.
-- [ ] Adaptar `PanelCopiasSeguridad.vue`: bloquear descarga, selección, previsualización y confirmación si falta `puedeGestionarCopias`; explicar el requisito sin impedir otras opciones de configuración. Revalidar al confirmar y si cambia la cuenta o el permiso; invalidar selección pendiente cuando corresponda.
-- [ ] Adaptar `ServicioRespaldo` y sus consumidores para comprobar permiso y cuenta vigente en todas las etapas, sin confiar solo en el estado visual; mantener importación de faltantes, manejo de cambios de sesión y recuperación ante importación parcial. Documentar que el control en el cliente no equivale a impedir el acceso directo a datos propios.
-- [ ] Mantener el bloqueo de envío, descarga e impresión de presupuestos al finalizar Pro; conservar vista de prueba, publicidad y datos conforme al comportamiento confirmado con Leo. Revisar acciones compartidas y todos sus consumidores, no solo botones.
-- [ ] Reutilizar el panel y avisos existentes para comunicar el fin de la prueba y el contacto de soporte tras revisar su recorrido; no presentar compra Google como activa. Usar `Variables.css` y componentes existentes, con interacción clara en teléfono y escritorio.
+- [x] Integrar la matriz mediante `resolverAccesoManual`, `useAccesoManualStore` y `useAutenticacionStore`, conservando el store anterior de Play en pausa. Observar el documento y limpiar el estado al cambiar UID; no usar únicamente `estaAutenticado` como autorización de funciones Pro o copias.
+- [x] Adaptar `PanelCopiasSeguridad.vue`: bloquear descarga, selección, previsualización y confirmación si falta `puedeGestionarCopias`; explicar el requisito sin impedir otras opciones de configuración. Revalidar al confirmar y si cambia la cuenta o el permiso; invalidar selección pendiente cuando corresponda.
+- [x] Adaptar `ServicioRespaldo` y sus consumidores para comprobar permiso y cuenta vigente en todas las etapas, sin confiar solo en el estado visual; mantener importación de faltantes, manejo de cambios de sesión y recuperación ante importación parcial. Documentar que el control en el cliente no equivale a impedir el acceso directo a datos propios.
+- [x] Mantener el bloqueo de envío, descarga e impresión de presupuestos al finalizar Pro; conservar vista de prueba, publicidad y datos conforme al comportamiento confirmado con Leo. Revisar acciones compartidas y todos sus consumidores, no solo botones.
+- [x] Utilizar los avisos existentes para comunicar el fin de la prueba y el contacto de soporte sin presentar compra Google como activa. El enlace o teléfono concreto queda pendiente de la decisión de Leo.
 
 ## FASE 4: Adaptar funcionamiento sin conexión
 
-- [ ] Adaptar referencia persistida para incluir permiso de copias, UID y proyecto; invalidar referencias antiguas o incompletas de forma segura y definir migración sin filtrar permisos entre cuentas.
-- [ ] Reutilizar hora de servidor y reloj monotónico Android para aplicar el fin exacto de la prueba; si el reloj no es verificable después de reiniciar, pedir conexión y conservar datos. El margen previo de Play no se aplica a la prueba.
-- [ ] Aplicar como máximo cinco días sin conexión desde la última verificación confiable para Pro manual; después pedir conexión. No extender prueba ni gracia cuyo vencimiento sea conocido. Documentar que una baja remota no llega a un dispositivo desconectado. Mantener el permiso de copia confirmado de quien pagó, sujeto a la disponibilidad real de sus datos.
-- [ ] En web conservar el comportamiento documentado para sesión abierta y reconectar; no prometer disponibilidad offline no implementada. Revisar estados de carga, errores y cambio de proyecto.
+- [x] Adaptar referencia persistida para incluir permiso de copias, UID y proyecto; invalidar referencias antiguas o incompletas de forma segura y definir migración sin filtrar permisos entre cuentas.
+- [x] Reutilizar hora de servidor y reloj monotónico Android para aplicar el fin exacto de la prueba; si el reloj no es verificable después de reiniciar, pedir conexión y conservar datos. El margen previo de Play no se aplica a la prueba.
+- [x] Aplicar como máximo cinco días sin conexión desde la última verificación confiable para Pro manual; después pedir conexión. No extender prueba ni gracia cuyo vencimiento sea conocido. Documentar que una baja remota no llega a un dispositivo desconectado. Mantener el permiso de copia confirmado de quien pagó, sujeto a la disponibilidad real de sus datos.
+- [x] En web conservar el comportamiento documentado para sesión abierta y reconectar; no prometer disponibilidad offline no implementada. Revisar estados de carga, errores y cambio de proyecto.
 
 ## FASE TESTING
 
 ### Pruebas automatizadas por Codex
 
-- [ ] Codex preparará y ejecutará las pruebas específicas del diseño Spark tan pronto como exista una implementación comprobable, primero en el emulador con datos ficticios y después, cuando corresponda y dentro del alcance autorizado, en el proyecto de pruebas identificado explícitamente. Comprobar fecha de servidor, alta interrumpida, permisos y cinco días sin conexión; no afirmar que Spark quedó validado por las pruebas del diseño anterior.
+- [x] Ejecutar las pruebas específicas del diseño Spark en emuladores con datos ficticios y en el proyecto de pruebas identificado. Se comprobaron la fecha del servidor, recuperación de alta, permisos y cinco días sin conexión simulados.
 - [ ] Crear o adaptar pruebas de dominio que cubran las cuatro filas de la matriz, exenciones, prueba vencida, pendiente, activación, baja, reactivación y pago conservado; incluir límites exactos de siete y tres días, verificación tardía y sin reinicio de prueba.
 - [ ] Cubrir transacciones simultáneas, estado privado no modificable por cliente, cuentas anteriores, reinicio de app, cambio de usuario y proyecto, referencias obsoletas y comportamiento sin red con datos sintéticos.
 - [ ] Cubrir descarga, lectura, confirmación e importación JSON antes y después del pago; cambios de sesión o permisos durante operaciones y errores parciales; comprobar que funciones Pro y copias se controlan por separado.
@@ -144,10 +144,10 @@ Como medida inicial frente a pruebas repetidas, las copias JSON están bloqueada
 
 ## Progreso del plan
 
-- [ ] Fase 1: Resolver decisiones y definir el modelo.
-- [ ] Fase 2: Preparar servidor y operación manual.
-- [ ] Fase 3: Integrar permisos e interfaz.
-- [ ] Fase 4: Adaptar funcionamiento sin conexión.
+- [x] Fase 1: Resolver decisiones y definir el modelo. Las decisiones que Leo aplazó permanecen registradas como pendientes.
+- [x] Fase 2: Preparar servidor y operación manual. El archivo privado con clientes se creará cuando Leo indique su ubicación y llegue el primero.
+- [x] Fase 3: Integrar permisos e interfaz. El contacto concreto de soporte queda pendiente de decisión.
+- [x] Fase 4: Adaptar funcionamiento sin conexión. Las pruebas del límite de cinco días usan tiempo simulado.
 - [ ] Fase Testing.
 
 Fecha de creación: 1 de diciembre de 2026  
@@ -167,7 +167,20 @@ Estado: EN PROCESO
 - [x] El store Android se probó con reloj y almacenamiento simulados para el límite de cinco días, reinicio y cambio de cuenta, conservando el permiso de copias solo para la cuenta correcta.
 - [x] En Firebase Spark de pruebas se creó un documento comercial sintético con el MCP, se actualizó una gracia usando tiempo del servidor y precondición de versión, se comprobó el pago conservado y se eliminó el documento; se verificó su ausencia. No se modificaron cuentas.
 - [x] En la vista aislada de Android se corrigió y volvió a comprobar la desaparición del aviso de bloqueo anterior cuando se habilitan las copias.
-- [ ] Validar el recorrido completo autenticado con Firebase real de pruebas y la migración de exenciones antes de activar el indicador de acceso manual. La herramienta administrativa CLI necesita credenciales de aplicación no configuradas; la operación sintética por MCP sí se comprobó.
-- [ ] Comprobar en un dispositivo real el ciclo de desconexión, reconexión, reloj y reinicio; las pruebas actuales del límite de cinco días usan tiempo simulado.
+- [x] Prueba web autenticada en una instancia aislada con el acceso manual activado y Firebase Spark de pruebas: cuenta verificada sin pago, copia bloqueada, simulación administrativa de pago que habilita ambas acciones y baja simulada que muestra el aviso Pro mientras conserva las copias. Se verificó que el inicio de prueba no cambió y se eliminó el estado comercial temporal mediante precondición de versión; se cerró la sesión. El documento de inicio de prueba creado para la cuenta de pruebas se conserva.
+- [x] Compilación Android de la copia aislada con el acceso manual activado, Firebase y publicidad de pruebas: `npm run build:android` completado. El artefacto no es para distribución.
+- [x] Se compiló la variante Android de depuración, se verificó el paquete y se instaló en el POCO autorizado conservando los datos.
+- [x] En el POCO desbloqueado, con la sesión existente y Firebase de pruebas, se observó Pro habilitado y ambas copias bloqueadas sin pago confirmado. Al apagar Wi-Fi y reiniciar el proceso de la app se conservó ese acceso mediante la referencia local; al reconectar se actualizó sin error. Se restauró Wi-Fi. Esto no prueba el vencimiento real de cinco días ni un reinicio completo del teléfono.
+- [x] En la misma sesión Android se simuló un primer pago en Firestore de pruebas: se habilitaron Pro y copias. Al simular la baja, Pro se desactivó y apareció el aviso, mientras las copias continuaron habilitadas; ese permiso sobrevivió a cerrar y abrir la app sin Wi-Fi. Tras reconectar se eliminó el documento comercial temporal con precondición de versión y se confirmó que volvió el estado inicial sin pago; no se borraron datos de la cuenta.
+- [x] En Android y Firebase de pruebas se simuló una gracia de tres días con referencia del servidor: Pro y copias quedaron habilitados. Al cambiar temporalmente el vencimiento a una fecha pasada, Pro se bloqueó, apareció el aviso y las copias permanecieron habilitadas. Se eliminó el documento comercial temporal con precondición de versión.
+- [x] En el proyecto de pruebas se comprobó una exención anterior en `suscripcionesPrivadas`, se migró con el MCP al nuevo estado comercial y el POCO confirmó acceso Pro y a copias. Esta migración es permanente en pruebas; no se modificó producción.
+- [x] Tras reiniciar completamente el POCO con conexión, la aplicación recuperó la sesión, volvió a consultar el acceso y mantuvo los permisos de la exención migrada sin error.
+- [x] Tras reiniciar completamente el POCO sin Wi-Fi, la referencia de reloj anterior dejó de ser verificable: la aplicación pidió conexión, suspendió Pro y conservó el derecho a copias. Al restaurar Wi-Fi verificó el acceso y recuperó ambos permisos sin error.
+- [x] Se reforzó la comprobación del estado administrativo y de la exención dentro de la transacción, y se agregó una vista previa y resultado sin credenciales. Las operaciones de copias vuelven a comprobar cuenta y permiso después de preparar o leer el archivo.
+- [x] Las pruebas administrativas con emuladores aprobaron vista previa, pago, gracia, reactivación, migración y rechazo de un documento incompleto; las pruebas de copias también comprobaron la revocación del permiso durante la lectura. Un primer intento de emulador encontró el puerto ocupado y se repitió con puertos libres.
+- [x] La interfaz web aislada comprobó con un archivo ficticio que una revocación durante la lectura cancela la previsualización y muestra el aviso. Las pruebas automáticas también cubren el cambio de cuenta durante la lectura, la revocación entre grupos de importación, los límites exactos de prueba y gracia y la exención con reloj inválido; `test:acceso-manual` pasó con once casos y `typecheck` terminó correctamente.
+- [x] Tras la corrección de copias, se recompiló Android con Firebase y publicidad de pruebas, se verificó el paquete y se reinstaló en el POCO sin borrar datos. Se confirmó que recuperó la sesión y ambos permisos de la exención migrada.
+- [ ] Completar las comprobaciones autenticadas pendientes en Firebase real de pruebas y validar la migración de exenciones antes de activar el indicador de acceso manual. La herramienta administrativa CLI necesita credenciales de aplicación no configuradas; la operación sintética por MCP sí se comprobó.
+- [x] Comprobar en el POCO desconexión, reconexión y reinicio; el límite de cinco días se comprobó con tiempo simulado.
 - [ ] Antes de generar una APK para distribución, regenerar los recursos Android para el entorno correcto: la APK de depuración instalada en el POCO usa Firebase y publicidad de pruebas.
 - [ ] Completar la integración, las pruebas del flujo real y la documentación operativa antes de activar el acceso manual.

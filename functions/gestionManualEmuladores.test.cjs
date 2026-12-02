@@ -40,9 +40,12 @@ test('la gestión manual conserva pago, no reinicia gracia y permite reactivar',
       ],
       { env: process.env },
     );
-  await comando('activar');
+  const vistaPrevia = await comando('activar');
+  assert.match(vistaPrevia.stdout, /Estado anterior: null/);
+  assert.match(vistaPrevia.stdout, /Cambio previsto:/);
   assert.equal((await base.doc(ruta).get()).exists, false);
-  await comando('activar', true);
+  const activacion = await comando('activar', true);
+  assert.match(activacion.stdout, /Estado posterior:/);
   let estado = (await base.doc(ruta).get()).data();
   assert.equal(estado.proActivo, true);
   assert.equal(estado.pagoConfirmadoAlgunaVez, true);
@@ -64,4 +67,18 @@ test('la gestión manual conserva pago, no reinicia gracia y permite reactivar',
   estado = (await base.doc(ruta).get()).data();
   assert.equal(estado.exento, true);
   assert.equal(estado.pagoConfirmadoAlgunaVez, true);
+});
+
+test('un estado comercial incompleto no se sobrescribe', async () => {
+  const referencia = base.doc(`usuarios/${uid}/accesoManual/comercial`);
+  const incompleto = { pagoConfirmadoAlgunaVez: true, proActivo: false };
+  await referencia.set(incompleto);
+  await assert.rejects(
+    ejecutar(
+      process.execPath,
+      ['functions/lib/administrarAccesoManual.js', proyecto, uid, 'activar', '--confirmar'],
+      { env: process.env },
+    ),
+  );
+  assert.deepEqual((await referencia.get()).data(), incompleto);
 });

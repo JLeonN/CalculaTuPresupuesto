@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   DURACION_PRUEBA_MS,
+  DURACION_GRACIA_MS,
   LIMITE_SIN_CONEXION_MS,
   resolverAccesoManual,
   type EstadoComercialManual,
@@ -27,6 +28,36 @@ test('la prueba y las copias dependen de permisos distintos', () => {
   );
   assert.equal(vencida.puedeGenerarSalida, false);
   assert.equal(vencida.puedeGestionarCopias, false);
+});
+
+test('los límites de prueba y gracia se aplican al instante exacto', () => {
+  const finPrueba = inicio + DURACION_PRUEBA_MS;
+  assert.equal(
+    resolverAccesoManual(inicio, sinPago, finPrueba - 1, finPrueba - 1).puedeGenerarSalida,
+    true,
+  );
+  assert.equal(
+    resolverAccesoManual(inicio, sinPago, finPrueba, finPrueba).puedeGenerarSalida,
+    false,
+  );
+  const finGracia = finPrueba + DURACION_GRACIA_MS;
+  const estado = { ...sinPago, pagoConfirmadoAlgunaVez: true, finGracia };
+  assert.equal(
+    resolverAccesoManual(inicio, estado, finGracia - 1, finGracia - 1).puedeGenerarSalida,
+    true,
+  );
+  assert.equal(
+    resolverAccesoManual(inicio, estado, finGracia, finGracia).puedeGenerarSalida,
+    false,
+  );
+});
+
+test('una exención confirmada conserva las copias aunque el reloj sea inválido', () => {
+  const exento = { ...sinPago, exento: true };
+  const acceso = resolverAccesoManual(inicio, exento, inicio, Number.NaN);
+  assert.equal(acceso.puedeGestionarCopias, true);
+  assert.equal(acceso.puedeGenerarSalida, false);
+  assert.equal(acceso.necesitaConexion, true);
 });
 
 test('el pago habilita copias de forma permanente y la gracia vence', () => {

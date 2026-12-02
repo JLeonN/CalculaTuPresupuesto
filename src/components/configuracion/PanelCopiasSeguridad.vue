@@ -90,14 +90,13 @@ function comprobarFormulario(): boolean {
 
 async function descargarCopia(): Promise<void> {
   if (operacion.value || !comprobarFormulario() || !(await comprobarAcceso())) return;
+  const cuentaInicial = autenticacionStore.usuario?.id;
   operacion.value = 'descarga';
   errorAccion.value = null;
   try {
     const respaldo = await servicioRespaldo.generarRespaldo(autenticacionStore.estaAutenticado);
-    if (!autenticacionStore.estaAutenticado) {
-      autenticacionStore.solicitarInicioSesion();
-      return;
-    }
+    if (autenticacionStore.usuario?.id !== cuentaInicial || !(await comprobarAcceso()))
+      throw new Error('La sesión o el permiso cambiaron. Volvé a iniciar la operación.');
     const destino = await descargarArchivoRespaldo(respaldo);
     $q.notify({
       message:
@@ -129,6 +128,7 @@ async function seleccionarCopia(evento: Event): Promise<void> {
   entrada.value = '';
   if (!archivo || operacion.value) return;
   if (!(await comprobarAcceso()) || !comprobarFormulario()) return;
+  const cuentaInicial = autenticacionStore.usuario?.id;
 
   respaldoSeleccionado.value = null;
   resumenImportacion.value = null;
@@ -141,10 +141,14 @@ async function seleccionarCopia(evento: Event): Promise<void> {
   operacion.value = 'lectura';
   try {
     const texto = await archivo.text();
+    if (autenticacionStore.usuario?.id !== cuentaInicial || !(await comprobarAcceso()))
+      throw new Error('La sesión o el permiso cambiaron. Volvé a seleccionar la copia.');
     const vista = await servicioRespaldo.previsualizarImportacion(
       texto,
       autenticacionStore.estaAutenticado,
     );
+    if (autenticacionStore.usuario?.id !== cuentaInicial || !(await comprobarAcceso()))
+      throw new Error('La sesión o el permiso cambiaron. Volvé a seleccionar la copia.');
     respaldoSeleccionado.value = vista.respaldo;
     resumenImportacion.value = vista.resumen;
     nombreArchivo.value = archivo.name;
